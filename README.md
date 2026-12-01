@@ -4,6 +4,16 @@ A screen-reader accessibility mod for **Exploding Kittens 2** (Steam, Windows), 
 visually-impaired players. It speaks the game through your screen reader and lets you play
 entirely from the keyboard.
 
+Download the [latest release](https://github.com/bradjrenshaw/guide-cat/releases/latest); the
+installer there, GuideCatInstaller.exe, sets everything up. You need
+[Exploding Kittens 2 on Steam](https://store.steampowered.com/app/2999030/).
+
+For discussion of Guide Cat, as well as my other modding projects, I have a
+[Discord](https://discord.gg/Dz8u2Pr9py).
+
+If you would like to support my modding work, I also have a
+[Patreon](https://www.patreon.com/bradjrenshaw).
+
 - **Speech** through your screen reader (NVDA, JAWS and others), with a Windows voice as a
   fallback when none is running.
 - **Menus**: the title screen, game setup and the deck choice, settings, the rulebook, the
