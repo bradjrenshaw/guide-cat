@@ -1,0 +1,36 @@
+<Project>
+  <!-- Shared by the HOST (host/GuideCat.csproj) and the MODULE (module/GuideCat.Module.csproj).
+       Override the game location with: dotnet build -p:GameDir="D:\Games\Exploding Kittens 2" -->
+  <PropertyGroup>
+    <GameDir Condition="'$(GameDir)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Exploding Kittens 2</GameDir>
+    <BepInExDir>$(GameDir)\BepInEx</BepInExDir>
+    <InteropDir>$(BepInExDir)\interop</InteropDir>
+    <BepInExCoreDir>$(BepInExDir)\core</BepInExCoreDir>
+    <!-- Everything the mod ships lands here: host dll, module (Module\), natives, assets. -->
+    <PluginDeployDir>$(BepInExDir)\plugins\GuideCat</PluginDeployDir>
+
+    <!-- BepInEx 6 IL2CPP hosts the CoreCLR .NET 6 runtime it ships in <Game>\dotnet. -->
+    <TargetFramework>net6.0</TargetFramework>
+    <CheckEolTargetFramework>false</CheckEolTargetFramework>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- CS8632: the vendored Loadstar binding is nullable-annotated; the rest of the code is not. -->
+    <NoWarn>$(NoWarn);CS8632;CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="$(BepInExCoreDir)\BepInEx.Core.dll" Private="false" />
+    <Reference Include="$(BepInExCoreDir)\BepInEx.Unity.IL2CPP.dll" Private="false" />
+    <Reference Include="$(BepInExCoreDir)\BepInEx.Unity.Common.dll" Private="false" />
+    <Reference Include="$(BepInExCoreDir)\Il2CppInterop.Runtime.dll" Private="false" />
+    <Reference Include="$(BepInExCoreDir)\Il2CppInterop.Common.dll" Private="false" />
+    <Reference Include="$(BepInExCoreDir)\0Harmony.dll" Private="false" />
+    <!-- Every generated interop assembly except the game's Newtonsoft.Json proxy, which would clash
+         with any real Newtonsoft (we use System.Text.Json instead). -->
+    <Reference Include="$(InteropDir)\*.dll" Exclude="$(InteropDir)\Newtonsoft.Json.dll" Private="false" />
+  </ItemGroup>
+</Project>

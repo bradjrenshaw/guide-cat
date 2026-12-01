@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The MODULE: every feature. Byte-loaded by the host's ModuleLoader (never file-locked), so it
+       rebuilds and hot-reloads with the game RUNNING:
+         dotnet build module/GuideCat.Module.csproj   then   curl -X POST 127.0.0.1:8772/reload -->
+  <PropertyGroup>
+    <AssemblyName>GuideCat.Module</AssemblyName>
+    <RootNamespace>GuideCat</RootNamespace>
+    <OutputType>Library</OutputType>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+    <DefineConstants>$(DefineConstants);DEBUG</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\src\**\*.cs" />
+    <!-- Loadstar's C# binding compiled straight in (as wotr vendors it): a byte-loaded module can't
+         count on probing to find a separate Loadstar.Net.dll, and this keeps the binding in lockstep with
+         the submodule's native ABI. -->
+    <Compile Include="..\external\loadstar\bindings\csharp\Loadstar.Net\*.cs" Link="Loadstar\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- DeployHost=false: building the module (game running) must never try to overwrite the host dll,
+         which the chainloader keeps locked. Deploy the host by building host/GuideCat.csproj directly. -->
+    <ProjectReference Include="..\host\GuideCat.csproj" Private="false" AdditionalProperties="DeployHost=false" />
+  </ItemGroup>
+
+  <Target Name="DeployModule" AfterTargets="Build" Condition="'$(Configuration)' == 'Debug'">
+    <ItemGroup>
+      <LocaleFiles Include="$(MSBuildThisFileDirectory)..\assets\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="$(OutDir)GuideCat.Module.dll" DestinationFolder="$(PluginDeployDir)\Module" />
+    <Copy SourceFiles="@(LocaleFiles)" DestinationFiles="@(LocaleFiles->'$(PluginDeployDir)\assets\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

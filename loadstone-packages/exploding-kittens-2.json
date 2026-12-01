@@ -1,0 +1,18 @@
+{
+  "manifestVersion": 1,
+  "kind": "game",
+  "id": "exploding-kittens-2",
+  "name": "Exploding Kittens 2",
+  "detect": {
+    "steam": {
+      "appId": 2999030,
+      "dirName": "Exploding Kittens 2"
+    },
+    "markers": [
+      "ExplodingKittens.exe"
+    ]
+  },
+  "userData": {
+    "windows": "${localLow}/Marmalade Game Studio/Exploding Kittens 2"
+  }
+}

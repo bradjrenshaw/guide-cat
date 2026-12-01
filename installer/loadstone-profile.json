@@ -1,0 +1,7 @@
+{
+  "mode": "single-mod",
+  "mod": "guide-cat",
+  "title": "Guide Cat Installer",
+  "registries": ["github:bradjrenshaw/guide-cat"],
+  "lockRegistries": true
+}

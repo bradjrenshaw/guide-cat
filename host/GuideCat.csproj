@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The HOST: the BepInEx plugin. Loaded (and file-locked) by the chainloader, so changing it needs
+       a game restart: keep it minimal. Everything else lives in the hot-reloadable MODULE. -->
+  <PropertyGroup>
+    <AssemblyName>GuideCat</AssemblyName>
+    <RootNamespace>GuideCat</RootNamespace>
+    <OutputType>Library</OutputType>
+  </PropertyGroup>
+
+  <!-- Roslyn powers the dev server's /eval (Debug only). 4.1.0 is the newest line whose dependencies
+       (System.Collections.Immutable / System.Reflection.Metadata 5.0) the shipped .NET 6 runtime
+       already satisfies; newer Roslyn wants 7.0+ and would fail to load. -->
+  <ItemGroup Condition="'$(Configuration)' == 'Debug'">
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.1.0" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+    <DefineConstants>$(DefineConstants);DEBUG</DefineConstants>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <!-- Debug builds deploy into the game (needs the game CLOSED: the chainloader locks the host dll). -->
+  <Target Name="DeployHost" AfterTargets="Build" Condition="'$(Configuration)' == 'Debug' And '$(DeployHost)' != 'false'">
+    <ItemGroup>
+      <HostFiles Include="$(OutDir)GuideCat.dll;$(OutDir)GuideCat.pdb" />
+      <HostFiles Include="$(OutDir)Microsoft.CodeAnalysis*.dll" />
+      <NativeFiles Include="$(MSBuildThisFileDirectory)..\external\loadstar\target\release\loadstar.dll;$(MSBuildThisFileDirectory)..\vendor\prism.dll" />
+    </ItemGroup>
+    <Copy SourceFiles="@(HostFiles)" DestinationFolder="$(PluginDeployDir)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(NativeFiles)" DestinationFolder="$(PluginDeployDir)" SkipUnchangedFiles="true" />
+    <!-- The dev server's second gate (the first is the DEBUG compile): a marker file. -->
+    <Touch Files="$(PluginDeployDir)\devserver.enable" AlwaysCreate="true" />
+  </Target>
+</Project>

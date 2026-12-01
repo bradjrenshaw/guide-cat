@@ -1,0 +1,167 @@
+{
+  "manifestVersion": 2,
+  "id": "guide-cat",
+  "name": "Guide Cat",
+  "description": {
+    "en": "Screen-reader accessibility for Exploding Kittens 2, for blind and visually-impaired players: speaks the menus, the tutorial, your hand, every card played and every prompt at the table, online play and chat, with full keyboard navigation.",
+    "de": "Screenreader-Barrierefreiheit für Exploding Kittens 2, für blinde und sehbehinderte Spieler: liest die Menüs, das Tutorial, deine Hand, jede gespielte Karte und jede Abfrage am Tisch, das Online-Spiel und den Chat vor, mit vollständiger Tastaturnavigation.",
+    "fr": "Accessibilité par lecteur d'écran pour Exploding Kittens 2, destinée aux joueurs aveugles et malvoyants : lit les menus, le tutoriel, votre main, chaque carte jouée et chaque question posée à la table, le jeu en ligne et le chat, avec une navigation complète au clavier.",
+    "it": "Accessibilità tramite screen reader per Exploding Kittens 2, per giocatori ciechi e ipovedenti: legge i menu, il tutorial, la tua mano, ogni carta giocata e ogni richiesta al tavolo, il gioco online e la chat, con navigazione completa da tastiera.",
+    "es": "Accesibilidad con lector de pantalla para Exploding Kittens 2, para jugadores ciegos y con discapacidad visual: lee los menús, el tutorial, tu mano, cada carta jugada y cada pregunta de la mesa, el juego en línea y el chat, con navegación completa por teclado."
+  },
+  "authors": [
+    "Bradley Renshaw"
+  ],
+  "game": "exploding-kittens-2",
+  "platforms": [
+    "windows"
+  ],
+  "distributions": {
+    "steam": "supported"
+  },
+  "launch": [
+    {
+      "step": "expect",
+      "when": {
+        "distribution": "steam"
+      },
+      "checks": [
+        {
+          "processRunning": "steam",
+          "message": {
+            "en": "Steam isn't running. Open Steam, then press Launch game again.",
+            "de": "Steam läuft nicht. Öffne Steam und drücke dann erneut „Spiel starten“.",
+            "fr": "Steam n'est pas lancé. Ouvrez Steam, puis appuyez de nouveau sur Lancer le jeu.",
+            "it": "Steam non è in esecuzione. Apri Steam, poi premi di nuovo Avvia il gioco.",
+            "es": "Steam no está en ejecución. Abre Steam y vuelve a pulsar Iniciar el juego."
+          }
+        }
+      ]
+    },
+    {
+      "step": "open-url",
+      "when": {
+        "distribution": "steam"
+      },
+      "url": "steam://rungameid/${steam.appId}"
+    }
+  ],
+  "install": [
+    {
+      "step": "expect",
+      "checks": [
+        {
+          "not": {
+            "processRunning": "ExplodingKittens"
+          },
+          "message": {
+            "en": "Exploding Kittens 2 is running. Quit the game, then install again.",
+            "de": "Exploding Kittens 2 läuft. Beende das Spiel und starte die Installation dann erneut.",
+            "fr": "Exploding Kittens 2 est en cours d'exécution. Quittez le jeu, puis relancez l'installation.",
+            "it": "Exploding Kittens 2 è in esecuzione. Chiudi il gioco, poi ripeti l'installazione.",
+            "es": "Exploding Kittens 2 está en ejecución. Cierra el juego y vuelve a instalar."
+          }
+        }
+      ]
+    },
+    {
+      "step": "extract-archive",
+      "routes": [
+        {
+          "from": "game/**",
+          "to": "${gameDir}"
+        }
+      ]
+    },
+    {
+      "step": "edit-ini",
+      "when": {
+        "not": {
+          "fileExists": "${gameDir}/BepInEx/config/BepInEx.cfg"
+        }
+      },
+      "file": "${gameDir}/BepInEx/config/BepInEx.cfg",
+      "createIfMissing": true,
+      "ops": [
+        {
+          "op": "set",
+          "section": "Logging.Console",
+          "key": "Enabled",
+          "value": false
+        }
+      ]
+    },
+    {
+      "step": "expect",
+      "checks": [
+        {
+          "fileExists": "${gameDir}/BepInEx/plugins/GuideCat/GuideCat.dll",
+          "message": {
+            "en": "The download didn't contain the mod (no BepInEx/plugins/GuideCat/GuideCat.dll).",
+            "de": "Der Download enthielt die Mod nicht (keine BepInEx/plugins/GuideCat/GuideCat.dll).",
+            "fr": "Le téléchargement ne contenait pas le mod (BepInEx/plugins/GuideCat/GuideCat.dll absent).",
+            "it": "Il download non conteneva la mod (manca BepInEx/plugins/GuideCat/GuideCat.dll).",
+            "es": "La descarga no contenía el mod (falta BepInEx/plugins/GuideCat/GuideCat.dll)."
+          }
+        },
+        {
+          "fileExists": "${gameDir}/BepInEx/plugins/GuideCat/Module/GuideCat.Module.dll",
+          "message": {
+            "en": "The download didn't contain the mod's module (no BepInEx/plugins/GuideCat/Module/GuideCat.Module.dll).",
+            "de": "Der Download enthielt das Modul der Mod nicht (keine BepInEx/plugins/GuideCat/Module/GuideCat.Module.dll).",
+            "fr": "Le téléchargement ne contenait pas le module du mod (BepInEx/plugins/GuideCat/Module/GuideCat.Module.dll absent).",
+            "it": "Il download non conteneva il modulo della mod (manca BepInEx/plugins/GuideCat/Module/GuideCat.Module.dll).",
+            "es": "La descarga no contenía el módulo del mod (falta BepInEx/plugins/GuideCat/Module/GuideCat.Module.dll)."
+          }
+        },
+        {
+          "fileExists": "${gameDir}/BepInEx/core/BepInEx.Unity.IL2CPP.dll",
+          "message": {
+            "en": "The download didn't contain the mod loader (no BepInEx/core/BepInEx.Unity.IL2CPP.dll).",
+            "de": "Der Download enthielt den Mod-Loader nicht (keine BepInEx/core/BepInEx.Unity.IL2CPP.dll).",
+            "fr": "Le téléchargement ne contenait pas le chargeur de mods (BepInEx/core/BepInEx.Unity.IL2CPP.dll absent).",
+            "it": "Il download non conteneva il mod loader (manca BepInEx/core/BepInEx.Unity.IL2CPP.dll).",
+            "es": "La descarga no contenía el cargador de mods (falta BepInEx/core/BepInEx.Unity.IL2CPP.dll)."
+          }
+        }
+      ]
+    },
+    {
+      "step": "notice",
+      "message": {
+        "en": "The first time you start the game after installing, and again after each game update, the mod loader prepares the game before anything appears. This can take a minute or two, with no sound, and needs an internet connection. Guide Cat says \"Guide Cat loaded\" when the game is ready. Later starts are as fast as usual.",
+        "de": "Wenn du das Spiel nach der Installation zum ersten Mal startest, und erneut nach jedem Spiel-Update, bereitet der Mod-Loader das Spiel vor, bevor etwas erscheint. Das kann ein bis zwei Minuten dauern, ohne Ton, und benötigt eine Internetverbindung. Guide Cat sagt „Guide Cat geladen“, sobald das Spiel bereit ist. Spätere Starts sind so schnell wie gewohnt.",
+        "fr": "Au premier lancement du jeu après l'installation, puis après chaque mise à jour du jeu, le chargeur de mods prépare le jeu avant que quoi que ce soit n'apparaisse. Cela peut prendre une à deux minutes, sans aucun son, et nécessite une connexion Internet. Guide Cat dit « Guide Cat chargé » quand le jeu est prêt. Les lancements suivants sont aussi rapides que d'habitude.",
+        "it": "La prima volta che avvii il gioco dopo l'installazione, e di nuovo dopo ogni aggiornamento del gioco, il mod loader prepara il gioco prima che compaia qualcosa. Può volerci un minuto o due, senza alcun suono, e serve una connessione a Internet. Guide Cat dice \"Guide Cat caricato\" quando il gioco è pronto. Gli avvii successivi sono veloci come al solito.",
+        "es": "La primera vez que inicies el juego después de instalar, y de nuevo tras cada actualización del juego, el cargador de mods prepara el juego antes de que aparezca nada. Puede tardar uno o dos minutos, sin ningún sonido, y necesita conexión a Internet. Guide Cat dice «Guide Cat cargado» cuando el juego está listo. Los inicios posteriores son tan rápidos como siempre."
+      }
+    }
+  ],
+  "uninstall": [
+    {
+      "step": "delete-files",
+      "paths": [
+        "${gameDir}/BepInEx/interop/**/*",
+        "${gameDir}/BepInEx/interop",
+        "${gameDir}/BepInEx/unity-libs/**/*",
+        "${gameDir}/BepInEx/unity-libs",
+        "${gameDir}/BepInEx/cache/**/*",
+        "${gameDir}/BepInEx/cache",
+        "${gameDir}/BepInEx/patchers",
+        "${gameDir}/BepInEx/LogOutput.log*",
+        "${gameDir}/BepInEx/ErrorLog.log",
+        "${gameDir}/BepInEx/config/BepInEx.cfg",
+        "${gameDir}/BepInEx/config",
+        "${gameDir}/BepInEx/plugins",
+        "${gameDir}/BepInEx"
+      ]
+    }
+  ],
+  "packaging": {
+    "artifacts": [
+      {
+        "file": "../release/assets/GuideCat.zip"
+      }
+    ]
+  }
+}

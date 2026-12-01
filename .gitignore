@@ -1,0 +1,12 @@
+bin/
+obj/
+# prism.dll is fetched by external/loadstar/tools/fetch-prism.ps1 -Dest ../../vendor
+vendor/
+*.user
+.vs/
+# run state of the test drivers (logs, what has been tested)
+tools/testing/state/
+
+# release build output (scripts/release.py) and its download cache
+release/
+.release-cache/
