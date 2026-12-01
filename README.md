@@ -51,6 +51,10 @@ Run the same installer again whenever you like: it tells you when a newer versio
 out and offers **Update**, and **Uninstall** removes the mod and its mod loader and leaves the
 game as it was. The installer also keeps itself up to date.
 
+Guide Cat itself also tells you: each time the game starts it checks GitHub for a newer release and,
+when there is one, says "An update is available" with the version number. Nothing about you is
+sent with that check.
+
 ### By hand
 
 Only do this if you can't use the installer. You will have to repeat it for every update.
@@ -78,8 +82,8 @@ Two differences from the installer:
 
 The first time you start the game after installing, and again after each game update, the mod
 loader prepares the game before anything appears. This can take a minute or two, with no sound,
-and it needs an internet connection. When the game is ready you hear **"Guide Cat loaded. Press
-F1 for help."** Later starts are as fast as usual.
+and it needs an internet connection. When the game is ready you hear **"Guide Cat version 1.0.1
+loaded. Press F1 for help."** (with the version you installed). Later starts are as fast as usual.
 
 ## Keys
 

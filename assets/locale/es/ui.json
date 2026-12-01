@@ -1,5 +1,6 @@
 {
-  "mod.loaded": "Guide Cat cargado. Pulsa F1 para ver la ayuda.",
+  "mod.loaded": "Guide Cat versión {version} cargado. Pulsa F1 para ver la ayuda.",
+  "mod.update_available": "Hay una actualización disponible: versión {version}. Ejecuta el instalador de Guide Cat para actualizar.",
   "focus.on": "Modo de foco activado",
   "focus.off": "Modo de foco desactivado",
   "nav.position": "{index} de {count}",

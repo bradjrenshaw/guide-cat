@@ -53,12 +53,14 @@ namespace GuideCat
             FocusMode.Set(true);
 
             Main.Log?.Log("[module] loaded");
-            Tts.Speak(Loc.T("mod.loaded"));
+            Tts.Speak(Loc.T("mod.loaded", new { version = Plugin.Version }));
+            Updates.UpdateChecker.Run();
         }
 
         public void Tick()
         {
             Localization.LocalizationManager.Tick();
+            Updates.UpdateChecker.Tick();
 #if DEBUG
             DevTools.InputInjector.Tick();
             DevTools.BackgroundQuiet.Tick();

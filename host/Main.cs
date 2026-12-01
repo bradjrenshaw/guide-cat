@@ -17,7 +17,7 @@ namespace GuideCat
     public sealed class Plugin : BasePlugin
     {
         public const string Guid = "guidecat";
-        public const string Version = "1.0.0";
+        public const string Version = "1.0.1";
 
         public override void Load()
         {
