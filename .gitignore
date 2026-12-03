@@ -10,3 +10,5 @@ tools/testing/state/
 # release build output (scripts/release.py) and its download cache
 release/
 .release-cache/
+# written by tools/release_stats.py
+release-stats.html
