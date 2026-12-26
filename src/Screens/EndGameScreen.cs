@@ -291,8 +291,15 @@ namespace GuideCat.Screens
         private static string RankArt(string line)
         {
             foreach (var rank in new[] { "Bronze", "Silver", "Gold", "Platinum", "Emerald", "Sapphire", "Ruby", "Diamond" })
-                if (line.Contains(Loc.T("endgame.rank_named", new { rank }))) return Localization.Art.Of("rank." + rank);
+                if (line.IndexOf(Loc.T("endgame.rank_named", new { rank = RankTitle(rank) }), System.StringComparison.OrdinalIgnoreCase) >= 0) return Localization.Art.Of("rank." + rank);
             return null;
+        }
+
+        // The rank in the game's language, by its English name (the one its files use).
+        private static string RankTitle(string rank)
+        {
+            try { return NullIfBlank(GameUi.Clean(I2.Loc.LocalizationManager.GetTranslation("Leaderboards/" + rank + "Rank"))) ?? rank; }
+            catch (System.Exception) { return rank; }
         }
 
         // A rank's name from its badge sprite (IconBronzeLeaderboardLarge -> Bronze).
@@ -300,7 +307,7 @@ namespace GuideCat.Screens
         {
             if (img == null || !img.isActiveAndEnabled || img.sprite == null) return null;
             var m = System.Text.RegularExpressions.Regex.Match(img.sprite.name, "^(?:Icon)?([A-Z][a-z]+)");
-            return m.Success ? m.Groups[1].Value : null;
+            return m.Success ? RankTitle(m.Groups[1].Value) : null;
         }
 
         // Treat progress: your total, the rank you're in and the next one on the bar ("Total: 3 Treats",
