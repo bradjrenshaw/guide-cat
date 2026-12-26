@@ -466,7 +466,7 @@ namespace GuideCat.Screens
             if (!CanDraw()) { Tts.Speak(Loc.T("table.cant_draw"), interrupt: true); return; }
             var input = Table.Input;
             if (input == null) return;
-            WhenListening(() => input.DrawCardDispatcher.m_Subscribers.Count > 0, CanDraw, () => input.DrawCardDispatcher.Dispatch());
+            WhenListening(TurnListening, CanDraw, () => input.DrawCardDispatcher.Dispatch());
         }
 
         // The state says it's your move a moment before the game listens for it (it finishes its animations
@@ -476,6 +476,10 @@ namespace GuideCat.Screens
         private static Action _heldSend;
         private static float _heldUntil;
         private const float HoldSeconds = 5f;
+
+        // Only your own turn listens for a draw. (Card plays always have a listener: between turns it's the one
+        // for instant cards, which lets any other card fall through.)
+        private static bool TurnListening() => Table.Input?.DrawCardDispatcher.m_Subscribers.Count > 0;
 
         private static void WhenListening(Func<bool> ready, Func<bool> valid, Action send)
         {
@@ -548,11 +552,11 @@ namespace GuideCat.Screens
                 var combo = new Il2CppSystem.Collections.Generic.List<GameCard>();
                 foreach (var id in _marked) if (_hand.TryGetValue(id, out var c)) combo.Add(c);
                 _marked.Clear();
-                WhenListening(() => input.PlayComboDispatcher.m_Subscribers.Count > 0, () => Table.MyState == state, () => input.PlayComboDispatcher.Dispatch(combo));
+                WhenListening(() => state != EPlayerState.PlayTurn || TurnListening(), () => Table.MyState == state, () => input.PlayComboDispatcher.Dispatch(combo));
                 return;
             }
             _marked.Clear();
-            WhenListening(() => input.PlayCardDispatcher.m_Subscribers.Count > 0, () => Table.MyState == state, () => input.PlayCardDispatcher.Dispatch(card));
+            WhenListening(() => state != EPlayerState.PlayTurn || TurnListening(), () => Table.MyState == state, () => input.PlayCardDispatcher.Dispatch(card));
         }
 
         /// <summary>Space: mark or unmark the focused hand card for a combo.</summary>
