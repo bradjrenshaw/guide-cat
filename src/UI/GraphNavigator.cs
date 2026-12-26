@@ -501,7 +501,8 @@ namespace GuideCat.UI
                     if (!string.IsNullOrEmpty(Screen.ScreenName)) Speak(Screen.ScreenName, interrupt: true);
                     return true;
                 }
-                if (Screen != null && Screen.Wrap)
+                // A single stop has nowhere to wrap to: Tab stays silent rather than re-read the control.
+                if (Screen != null && Screen.Wrap && stops.Count > 1)
                     ni = ((ni % stops.Count) + stops.Count) % stops.Count;
                 else
                     return true; // at the end; consume, no wrap
