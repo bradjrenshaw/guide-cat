@@ -60,7 +60,7 @@
   "label.bundle": "Pacco {names}",
   "list.and": "{a} e {b}",
   "list.comma": "{a}, {b}",
-  "role.selector": "selettore",
+  "role.selector": "cursore",
   "label.pages": "Pagine",
   "value.section_page": "{section}: {page}",
   "role.card": "carta",

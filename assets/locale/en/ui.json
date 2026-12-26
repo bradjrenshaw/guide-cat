@@ -60,7 +60,7 @@
   "label.bundle": "{names} bundle",
   "list.and": "{a} and {b}",
   "list.comma": "{a}, {b}",
-  "role.selector": "selector",
+  "role.selector": "slider",
   "label.pages": "Pages",
   "value.section_page": "{section}: {page}",
   "role.card": "card",

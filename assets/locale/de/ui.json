@@ -60,7 +60,7 @@
   "label.bundle": "Bündel {names}",
   "list.and": "{a} und {b}",
   "list.comma": "{a}, {b}",
-  "role.selector": "Auswahl",
+  "role.selector": "Schieberegler",
   "label.pages": "Seiten",
   "value.section_page": "{section}: {page}",
   "role.card": "Karte",

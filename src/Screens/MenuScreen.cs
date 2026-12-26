@@ -423,6 +423,7 @@ namespace GuideCat.Screens
             }
 
             float band = UnityEngine.Screen.height * 0.03f;
+            string settingsPage = null; // the open tab's name, which labels its list of settings
             if (settings)
             {
                 var tabs = controls.FindAll(c => GameUi.Kind(c) == ControlKind.Tab);
@@ -437,8 +438,14 @@ namespace GuideCat.Screens
                     b.EndRow();
                     b.PopContext();
                 }
+                var openTab = tabs.Find(t => GameUi.IsSelectedTab(t));
+                if (openTab != null) settingsPage = GameUi.Label(openTab);
             }
             b.BeginStop("controls");
+            // "Graphics, list": closed before the next stop, which on the Rules tab is after the page's text.
+            bool inPage = !string.IsNullOrEmpty(settingsPage);
+            if (inPage) b.PushContext(settingsPage, Loc.T("role.list"));
+            void ClosePage() { if (inPage) { b.PopContext(); inPage = false; } }
             var layoutRows = new List<List<Selectable>>(GameUi.HierarchyRows(GameUi.LayoutOrder(root.transform, controls, s => s.transform), s => rects[s.Pointer], s => s.transform, band));
             bool vertical = false;
             try { vertical = adapter != null && adapter.Vertical(menu); } catch { }
@@ -569,7 +576,7 @@ namespace GuideCat.Screens
                     // Grouped as "Page", so its lines count within the page ("1 of 4") rather than the column.
                     bool paged = pagers.Count > 0;
                     if (paged) b.PushContext(Loc.T("menu.page_text"));
-                    else if (!sameStop) b.BeginStop("text");
+                    else if (!sameStop) { ClosePage(); b.BeginStop("text"); }
                     var ordered = new List<TMPro.TMP_Text>();
                     foreach (var row in GameUi.HierarchyRows(GameUi.LayoutOrder(root.transform, texts, t => t.transform), t => trects[t.Pointer], t => t.transform, band))
                         ordered.AddRange(row);
@@ -609,6 +616,7 @@ namespace GuideCat.Screens
                     if (paged) b.PopContext();
                     if (build != null)
                     {
+                        ClosePage();
                         b.BeginStop("text");
                         b.AddLabel(ControlId.Referenced(build, "text:" + PathOf(build.transform)), () => GameUi.Clean(build.text));
                     }
@@ -616,6 +624,7 @@ namespace GuideCat.Screens
             }
 
             if (!_bubble) EmitTexts(sameStop: false);
+            ClosePage();
             if (settingsClose != null)
             {
                 b.BeginStop("close");

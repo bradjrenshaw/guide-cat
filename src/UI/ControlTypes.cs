@@ -117,7 +117,7 @@ namespace GuideCat.UI
         };
 
         /// <summary>A value picked from a list with previous/next arrows (language, difficulty): left/right
-        /// change it, value = the shown option.</summary>
+        /// change it, value = the shown option. Spoken as "slider", the usual word for a left/right value.</summary>
         public static readonly ControlType Selector = new ControlType
         {
             Key = "selector",

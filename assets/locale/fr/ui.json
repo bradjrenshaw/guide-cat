@@ -60,7 +60,7 @@
   "label.bundle": "Forfait {names}",
   "list.and": "{a} et {b}",
   "list.comma": "{a}, {b}",
-  "role.selector": "sélecteur",
+  "role.selector": "curseur",
   "label.pages": "Pages",
   "value.section_page": "{section} : {page}",
   "role.card": "carte",

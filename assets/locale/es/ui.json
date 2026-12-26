@@ -60,7 +60,7 @@
   "label.bundle": "Lote {names}",
   "list.and": "{a} y {b}",
   "list.comma": "{a}, {b}",
-  "role.selector": "selector",
+  "role.selector": "deslizador",
   "label.pages": "Páginas",
   "value.section_page": "{section}: {page}",
   "role.card": "carta",
