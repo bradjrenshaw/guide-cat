@@ -82,7 +82,7 @@ Two differences from the installer:
 
 The first time you start the game after installing, and again after each game update, the mod
 loader prepares the game before anything appears. This can take a minute or two, with no sound,
-and it needs an internet connection. When the game is ready you hear **"Guide Cat version 1.0.1
+and it needs an internet connection. When the game is ready you hear **"Guide Cat version 1.0.2
 loaded. Press F1 for help."** (with the version you installed). Later starts are as fast as usual.
 
 ## Keys
