@@ -39,7 +39,8 @@ namespace GuideCat.Screens
                 {
                     if (p.TryCast<EK.View.LeaderboardsPointProgressionEndGameView>() != null) return Localization.Art.Of("screen.endgame.treats");
                     if (p.TryCast<EK.UI.LeaderboardsCurrentLeaderboardPositionView>() != null) return Localization.Art.Of("screen.endgame.position");
-                    return null;
+                    var change = p.TryCast<EK.LeaderboardsRankChangeEndGameView>();
+                    return change != null ? Localization.Art.Of(change.m_RankedUp ? "screen.endgame.rankup" : "screen.endgame.rankdown") : null;
                 }
                 return Rankings(view).Count == 1 ? Localization.Art.Of("screen.endgame.left") : Localization.Art.Of("screen.endgame");
             }
@@ -106,7 +107,7 @@ namespace GuideCat.Screens
                 var s = t != null ? t.GetComponent<UnityEngine.UI.Selectable>() : null;
                 if (s != null && !(bn == "MainMenuButton" && buttons.Exists(x => x.name == "ContinueButton"))) buttons.Add((bn, bf, s));
             }
-            if (buttons.Count == 0) return;
+            if (buttons.Count == 0) { BuildReactions(b, view); return; }
             b.StartRow();
             foreach (var (name, fallback, sel) in buttons)
             {
@@ -123,6 +124,81 @@ namespace GuideCat.Screens
                 });
             }
             b.EndRow();
+            BuildReactions(b, view);
+        }
+
+        // ---- sound reactions ----
+        // Online, the results have a megaphone button that opens six sounds to play to everybody (with a button to
+        // close them again). It waits, transparent, until the game shows it. Buttons are in ESFXReaction order.
+
+        private static readonly string[] SfxNames = { "CLAP", "CRICKET", "DRUM", "FART", "MEOW", "SADHORN" };
+        private bool? _sfxFocus; // opened (true) or closed (false) from here: focus follows once the game has done it
+
+        private static EK.View.SFXReactionsBaloonView Reactions(EK.EndGameView view)
+        {
+            var v = view != null ? view.m_SfxReactionsBaloonView : null;
+            if (v == null || !v.gameObject.activeInHierarchy || v.m_SfxReactionPickerView == null) return null;
+            return v.m_CanvasGroup == null || v.m_CanvasGroup.alpha > 0.05f ? v : null;
+        }
+
+        private static bool PickerOpen(EK.View.SFXReactionsBaloonView v)
+            => v.m_SfxReactionPickerView.m_BG != null && v.m_SfxReactionPickerView.m_BG.isActiveAndEnabled;
+
+        private void BuildReactions(GraphBuilder b, EK.EndGameView view)
+        {
+            var v = Reactions(view);
+            if (v == null) return;
+            var picker = v.m_SfxReactionPickerView;
+            b.BeginStop("reactions");
+            if (!PickerOpen(v))
+            {
+                if (v.m_ReactionButton != null && v.m_ReactionButton.gameObject.activeInHierarchy)
+                    AddReaction(b, "sfx:open", v.m_ReactionButton, () => Loc.T("table.reactions"), "sfx.open", () => _sfxFocus = true);
+                return;
+            }
+            b.PushContext(Loc.T("table.reactions"), Loc.T("role.list"));
+            for (int i = 0; i < SfxNames.Length && i < picker.m_ReactionButtons.Length; i++)
+            {
+                var button = picker.m_ReactionButtons[i]?.Button;
+                if (button == null || !button.gameObject.activeInHierarchy) continue;
+                var name = SfxNames[i];
+                AddReaction(b, "sfx:" + i, button, () => Loc.T("sfx." + name), "sfx." + name,
+                    () => Tts.Speak(Loc.T("table.sent_reaction", new { reaction = Loc.T("sfx." + name) }), interrupt: true));
+            }
+            if (picker.m_CloseButton != null && picker.m_CloseButton.gameObject.activeInHierarchy)
+                AddReaction(b, "sfx:close", picker.m_CloseButton, () => Loc.T("label.close"), null, () => _sfxFocus = false);
+            b.PopContext();
+        }
+
+        private static void AddReaction(GraphBuilder b, string id, UnityEngine.UI.Selectable sel, System.Func<string> label, string art, System.Action pressed)
+        {
+            b.AddItem(ControlId.Structural(id), new NodeVtable
+            {
+                Announcements = new[]
+                {
+                    new NodeAnnouncement(label, kind: AnnouncementKinds.Label),
+                    // After a sound the game has you wait a moment before the next.
+                    new NodeAnnouncement(() => sel != null && !sel.IsInteractable() ? Loc.T("state.disabled") : null, kind: AnnouncementKinds.Enabled),
+                },
+                ControlType = ControlTypes.Button,
+                Description = () => art != null ? Localization.Art.Of(art) : null,
+                OnActivate = () =>
+                {
+                    if (sel == null || !sel.IsInteractable()) { Tts.Speak(Loc.T("state.disabled"), interrupt: true); return; }
+                    GameUi.Submit(sel);
+                    pressed();
+                },
+            });
+        }
+
+        private void FollowReactions(EK.EndGameView view)
+        {
+            if (_sfxFocus == null) return;
+            var v = Reactions(view);
+            if (v == null) { _sfxFocus = null; return; }
+            if (PickerOpen(v) != _sfxFocus) return;
+            _sfxFocus = null;
+            Navigation.FocusStop("reactions");
         }
 
         private static List<Component> Phases(EK.EndGameView view)
@@ -155,6 +231,8 @@ namespace GuideCat.Screens
         // The phases' shared header: "You Earned" "+3" (and a treat icon) -> "You earned +3 Treats".
         private static string Header(EK.EndGameView view)
         {
+            // "Rank up" "Silver": said by the rank change's own line, along with its badge.
+            foreach (var p in Phases(view)) if (p.TryCast<EK.LeaderboardsRankChangeEndGameView>() != null) return null;
             var top = FindChild(view.transform, "Header", activeOnly: true);
             if (top == null) return null;
             var parts = new List<string>();
@@ -349,7 +427,7 @@ namespace GuideCat.Screens
         public override void OnUpdate()
         {
             var v = View();
-            if (v != null) AnnouncePhase(v);
+            if (v != null) { AnnouncePhase(v); FollowReactions(v); }
             if (_pendingPresses <= 0 || Time.frameCount < _nextPressFrame) return;
             var view = View();
             if (view == null || _continue == null || view.m_DataFetched) { _pendingPresses = 0; return; }
@@ -358,7 +436,7 @@ namespace GuideCat.Screens
             GameUi.Submit(_continue);
         }
 
-        public override void OnPop() { _pendingPresses = 0; _continue = null; _phaseKey = null; }
+        public override void OnPop() { _pendingPresses = 0; _continue = null; _phaseKey = null; _sfxFocus = null; }
 
         public override IEnumerable<ElementAction> GetActions() { yield break; }
 
