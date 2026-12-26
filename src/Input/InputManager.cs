@@ -115,12 +115,12 @@ namespace GuideCat.Input
         public static void Tick()
         {
             // Don't steal keystrokes while the player is typing in a game text field.
-            if (IsTypingInTextField()) return;
+            if (IsTypingInTextField()) { DisarmRepeats(); return; }
 
             // A screen capturing raw input (e.g. key-binding capture) wants the keys to reach
             // the game's own handler — stand down entirely while it's focused.
             var current = GuideCat.Screens.ScreenManager.Current;
-            if (current != null && current.CapturesRawInput) return;
+            if (current != null && current.CapturesRawInput) { DisarmRepeats(); return; }
 
             RebuildLive(); // this frame's category claims + chord shadowing
 
@@ -160,6 +160,14 @@ namespace GuideCat.Input
                     && GuideCat.UI.Navigation.DispatchJustPressed(action);
                 if (!consumed) action.InvokePerformed();
             }
+        }
+
+        // Standing down, key releases go unseen, so a repeat armed by the key that got us here (Tab into the
+        // chat field) would still be armed and long overdue on the way out: the Tab that leaves the field
+        // then counted as held and ran on through the next stops.
+        private static void DisarmRepeats()
+        {
+            for (int i = 0; i < _actions.Count; i++) _actions[i].NextRepeatTime = 0f;
         }
 
         /// <summary>True while a uGUI / TextMeshPro input field has keyboard focus (lobby names, chat,
