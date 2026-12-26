@@ -125,6 +125,15 @@ namespace GuideCat.UI
             Common = () => RoleWord("selector"),
         };
 
+        /// <summary>One of several pictures shown in turn (the main menu's shop highlights): left/right turn
+        /// to another, label = the one on show.</summary>
+        public static readonly ControlType Carousel = new ControlType
+        {
+            Key = "carousel",
+            Order = StandardOrder,
+            Common = () => RoleWord("carousel"),
+        };
+
         /// <summary>A game card (deck lists, the hand): label = the card's name.</summary>
         public static readonly ControlType Card = new ControlType
         {
@@ -142,6 +151,6 @@ namespace GuideCat.UI
         };
 
         /// <summary>Every registered type, for settings registration. New types are added here.</summary>
-        public static readonly ControlType[] All = { Button, Toggle, Slider, RadioButton, ComboBox, Tab, KeyBinding, Item, Spell, Group, Text, Edit, Selector, Card };
+        public static readonly ControlType[] All = { Button, Toggle, Slider, RadioButton, ComboBox, Tab, KeyBinding, Item, Spell, Group, Text, Edit, Selector, Carousel, Card };
     }
 }

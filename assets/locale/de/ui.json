@@ -61,6 +61,7 @@
   "list.and": "{a} und {b}",
   "list.comma": "{a}, {b}",
   "role.selector": "Schieberegler",
+  "role.carousel": "Karussell",
   "label.pages": "Seiten",
   "value.section_page": "{section}: {page}",
   "role.card": "Karte",

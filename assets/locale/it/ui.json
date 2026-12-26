@@ -61,6 +61,7 @@
   "list.and": "{a} e {b}",
   "list.comma": "{a}, {b}",
   "role.selector": "cursore",
+  "role.carousel": "carosello",
   "label.pages": "Pagine",
   "value.section_page": "{section}: {page}",
   "role.card": "carta",

@@ -61,6 +61,7 @@
   "list.and": "{a} y {b}",
   "list.comma": "{a}, {b}",
   "role.selector": "deslizador",
+  "role.carousel": "carrusel",
   "label.pages": "Páginas",
   "value.section_page": "{section}: {page}",
   "role.card": "carta",

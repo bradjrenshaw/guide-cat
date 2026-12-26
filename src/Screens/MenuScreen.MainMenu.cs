@@ -64,7 +64,7 @@ namespace GuideCat.Screens
                 b.AddItem(ControlId.Structural("highlights:card"), new NodeVtable
                 {
                     Announcements = new[] { new NodeAnnouncement(() => CardName(carousel), kind: AnnouncementKinds.Label) },
-                    ControlType = ControlTypes.Selector,
+                    ControlType = ControlTypes.Carousel,
                     HoverSound = () => { var c = ShownCard(carousel); if (c != null) GameUi.Select(c); },
                     // No press of its own: a click on the picture only selects that card. Learn More opens it.
                     OnAdjust = (sign, large) => TurnCard(carousel, sign),
