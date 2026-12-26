@@ -427,7 +427,7 @@ namespace GuideCat.Screens
         public override void OnUpdate()
         {
             var v = View();
-            if (v != null) { AnnouncePhase(v); FollowReactions(v); }
+            if (v != null) { AnnouncePhase(v); FollowReactions(v); TableEvents.ListenAtResults(v); }
             if (_pendingPresses <= 0 || Time.frameCount < _nextPressFrame) return;
             var view = View();
             if (view == null || _continue == null || view.m_DataFetched) { _pendingPresses = 0; return; }
@@ -436,7 +436,7 @@ namespace GuideCat.Screens
             GameUi.Submit(_continue);
         }
 
-        public override void OnPop() { _pendingPresses = 0; _continue = null; _phaseKey = null; _sfxFocus = null; }
+        public override void OnPop() { _pendingPresses = 0; _continue = null; _phaseKey = null; _sfxFocus = null; TableEvents.LeaveResults(); }
 
         public override IEnumerable<ElementAction> GetActions() { yield break; }
 

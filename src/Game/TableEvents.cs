@@ -61,8 +61,35 @@ namespace GuideCat.Game
             catch (Exception e) { Main.Log?.Error("[events] subscribe failed: " + e); }
         }
 
+        private static IntPtr _results;
+
+        /// <summary>The results page keeps the sound reactions going after the table (and the rest of its events) is gone.</summary>
+        public static void ListenAtResults(EK.EndGameView view)
+        {
+            var ctx = view.m_GameContext;
+            if (ctx == null || _context != IntPtr.Zero || _results == ctx.Pointer) return;
+            _results = ctx.Pointer;
+            var me = view.m_LocalPlayerData?.PlayerId;
+            var players = ctx.GameData?.Players;
+            if (players != null)
+                foreach (var p in players)
+                    if (p != null && !string.IsNullOrEmpty(p.PlayerId) && !string.IsNullOrEmpty(p.PlayerName)) _names[p.PlayerId] = p.PlayerName;
+            try
+            {
+                On(ctx.EventDispatcher.FeedbackDispatchers.SFXReactionDispatcher, (pid, sfx) =>
+                {
+                    if (pid != me) Say(Loc.T("event.reaction", new { name = Known(pid), reaction = Loc.T("sfx." + sfx) }));
+                });
+            }
+            catch (Exception e) { Main.Log?.Warning("[events] results: " + e.Message); }
+        }
+
+        /// <summary>The results page has closed.</summary>
+        public static void LeaveResults() { if (_results != IntPtr.Zero) Clear(); }
+
         public static void Clear()
         {
+            _results = IntPtr.Zero;
             foreach (var u in _unsubscribe)
             {
                 try { u(); } catch (Exception e) { Main.Log?.Warning("[events] unsubscribe: " + e.Message); }
