@@ -149,7 +149,25 @@ namespace GuideCat.Screens
 
         public override string ScreenName => _root != null ? Title(_root) : null;
 
-        public override string Description => _menu != null && _menu.TryCast<MenuMainMenu>() != null ? Localization.Art.Of("screen.main_menu") : null;
+        // Pictures are named by the game's own names: "screen.<menu class>", "<menu class>.<control's object>".
+        public override string Description
+        {
+            get
+            {
+                if (_menu == null) return null;
+                var art = Localization.Art.Of("screen." + _menu.GetIl2CppType().Name);
+                // The lobby stands in front of the table you'll play on, whichever that is.
+                var lobby = _menu.TryCast<MenuLobby>();
+                var table = lobby?.m_GameContext?.GameData?.LocationId;
+                return art != null && table != null ? art + Localization.Art.Of("location." + table) : art;
+            }
+        }
+
+        private Func<string> ControlArt(Selectable s)
+        {
+            var menu = _menu;
+            return () => menu == null ? null : Localization.Art.Of(menu.GetIl2CppType().Name + "." + s.gameObject.name);
+        }
 
         public override List<string> GetHelpMessages()
         {
@@ -685,9 +703,16 @@ namespace GuideCat.Screens
                     b.AddItem(ControlId.Referenced(pager, "pages:" + IdOf(s)), PagerVtable(pager, s));
                 }
                 else if (overrides.TryGetValue(s.Pointer, out var custom))
+                {
+                    custom.Description ??= ControlArt(s);
                     b.AddItem(ControlId.Referenced(s, IdOf(s)), custom);
+                }
                 else
-                    b.AddItem(ControlId.Referenced(s, IdOf(s)), Vtable(s, context.TryGetValue(s.Pointer, out var card) ? card : null));
+                {
+                    var vt = Vtable(s, context.TryGetValue(s.Pointer, out var card) ? card : null);
+                    vt.Description ??= ControlArt(s);
+                    b.AddItem(ControlId.Referenced(s, IdOf(s)), vt);
+                }
             }
             if (asRow) b.EndRow();
         }

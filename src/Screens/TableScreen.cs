@@ -32,6 +32,17 @@ namespace GuideCat.Screens
         public override bool IsActive() => Table.InGame;
         public override string ScreenName => Loc.T("table.name");
 
+        // The table is wherever the game takes place, then what's on it.
+        public override string Description
+        {
+            get
+            {
+                var place = Localization.Art.Of("location." + Table.Data?.LocationId);
+                var table = Localization.Art.Of("screen.table");
+                return place == null ? table : place + " " + table;
+            }
+        }
+
         private static readonly InputCategory[] Categories = { InputCategory.Game, InputCategory.UI };
         public override IReadOnlyList<InputCategory> InputCategories => Categories;
 
@@ -88,6 +99,7 @@ namespace GuideCat.Screens
                     {
                         Announcements = new[] { new NodeAnnouncement(() => Loc.T("emoji." + EmojiNames[index]), kind: AnnouncementKinds.Label) },
                         ControlType = ControlTypes.Button,
+                        Description = () => Localization.Art.Of("emoji." + Table.Me?.Customisation?.EmojiPackId + "." + EmojiNames[index]),
                         OnActivate = () => SendEmoji(index),
                     });
                 }
@@ -110,7 +122,11 @@ namespace GuideCat.Screens
             if (Tutorial.Instruction() != null)
                 b.AddLabel(ControlId.Structural("t:tutorial"), () => { var t = Tutorial.Instruction(); return t != null ? Loc.T("tutorial.instruction", new { text = t }) : ""; });
             b.AddLabel(ControlId.Structural("t:turn"), TurnLine);
-            b.AddLabel(ControlId.Structural("t:draw"), DrawLine);
+            b.AddItem(ControlId.Structural("t:draw"), new NodeVtable
+            {
+                Announcements = new[] { new NodeAnnouncement(DrawLine) },
+                Description = () => Localization.Art.Of("cardback." + Table.Me?.Customisation?.CardBackId),
+            });
             // The discard pile is public: Right (or Enter) opens it, top card first.
             var discards = Table.Discards;
             if (discards.Count == 0) b.AddLabel(ControlId.Structural("t:discard"), DiscardLine);
@@ -143,7 +159,11 @@ namespace GuideCat.Screens
             foreach (var p in Table.Players)
             {
                 var id = p.PlayerId;
-                b.AddLabel(ControlId.Structural("t:player:" + id), () => PlayerLine(Table.Player(id)));
+                b.AddItem(ControlId.Structural("t:player:" + id), new NodeVtable
+                {
+                    Announcements = new[] { new NodeAnnouncement(() => PlayerLine(Table.Player(id))) },
+                    Description = () => Localization.Art.Player(Table.Player(id)?.Customisation),
+                });
             }
 
             b.AddLabel(ControlId.Structural("t:next"), NextLine);

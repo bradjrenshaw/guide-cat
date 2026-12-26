@@ -26,6 +26,24 @@ namespace GuideCat.DevTools
     /// </summary>
     internal static class DevModuleRoutes
     {
+        private static string Activate(string body, string query)
+        {
+            string screen = null, stop = null; int nth = 1;
+            foreach (string kv in query.Split('&'))
+            {
+                if (kv.StartsWith("screen=")) screen = Uri.UnescapeDataString(kv.Substring(7));
+                else if (kv.StartsWith("stop=")) stop = Uri.UnescapeDataString(kv.Substring(5));
+                else if (kv.StartsWith("nth=")) int.TryParse(kv.Substring(4), out nth);
+            }
+            var cur = Screens.ScreenManager.Current;
+            string key = cur?.Key ?? "none";
+            if (screen != null && key.IndexOf(screen, StringComparison.OrdinalIgnoreCase) < 0)
+                return "[wrong screen] on " + key + ", wanted " + screen + "\n";
+            var nav = UI.Navigation.Active as UI.GraphNavigator;
+            if (nav == null) return "[no navigator]\n";
+            return nav.ActivateByLabel((body ?? "").Trim(), stop, nth) + " @ " + key + "\n";
+        }
+
         private static readonly string[] Routes = { "/ui", "/nav", "/shot", "/input", "/activate", "/describe", "/wait", "/methodmap", "/actions", "/actions/clear", "/say", "/assets", "/quiet" };
 
         public static void Register()
@@ -53,23 +71,17 @@ namespace GuideCat.DevTools
             // POST /activate?screen=Lobby&stop=prompt&nth=2  body: the control's label ("*" = first).
             // Activates a control of the CURRENT mod screen by name, as Enter on it would; refuses when the
             // screen (a substring of its key) or the control isn't what the caller expects.
-            s.RegisterRoute("/activate", (method, body, query) => s.OnMain(() =>
+            // It waits up to 6 seconds for the screen and the control to be there (menus take a moment to open).
+            s.RegisterRoute("/activate", (method, body, query) =>
             {
-                string screen = null, stop = null; int nth = 1;
-                foreach (string kv in query.Split('&'))
+                var timer = System.Diagnostics.Stopwatch.StartNew();
+                while (true)
                 {
-                    if (kv.StartsWith("screen=")) screen = Uri.UnescapeDataString(kv.Substring(7));
-                    else if (kv.StartsWith("stop=")) stop = Uri.UnescapeDataString(kv.Substring(5));
-                    else if (kv.StartsWith("nth=")) int.TryParse(kv.Substring(4), out nth);
+                    string result = s.OnMain(() => Activate(body, query));
+                    if (!result.StartsWith("[") || timer.Elapsed.TotalSeconds > 6) return result;
+                    System.Threading.Thread.Sleep(100);
                 }
-                var cur = Screens.ScreenManager.Current;
-                string key = cur?.Key ?? "none";
-                if (screen != null && key.IndexOf(screen, StringComparison.OrdinalIgnoreCase) < 0)
-                    return "[wrong screen] on " + key + ", wanted " + screen + "\n";
-                var nav = UI.Navigation.Active as UI.GraphNavigator;
-                if (nav == null) return "[no navigator]\n";
-                return nav.ActivateByLabel((body ?? "").Trim(), stop, nth) + " @ " + key + "\n";
-            }));
+            });
             // Every control on the current mod screen with its picture's description (semicolon's text), after
             // the screen's own (Shift+semicolon's): checks a whole screen without a key press per control.
             s.RegisterRoute("/describe", (method, body, query) => s.OnMain(() =>

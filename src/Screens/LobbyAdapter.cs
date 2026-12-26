@@ -234,6 +234,7 @@ namespace GuideCat.Screens
                     new NodeAnnouncement(() => lobby != null && lobby.m_CustomisingSlot != null && lobby.m_CustomisingSlot.Pointer == v.Pointer
                         ? Loc.T("lobby.customizing") : null, kind: AnnouncementKinds.Selected),
                 },
+                Description = () => Look(v, lobby),
                 ControlType = ControlTypes.Button,
                 HoverSound = () => GameUi.Select(s),
                 OnActivate = () =>
@@ -277,6 +278,7 @@ namespace GuideCat.Screens
                     new NodeAnnouncement(() => lobby != null && lobby.m_CustomisingSlot != null && lobby.m_CustomisingSlot.Pointer == v.Pointer
                         ? Loc.T("lobby.customizing") : null, kind: AnnouncementKinds.Selected), // not live: pressing a seat confirms it
                 },
+                Description = () => Look(v, lobby),
                 ControlType = ControlTypes.Button,
                 HoverSound = () => GameUi.Select(own),
                 OnActivate = () =>
@@ -289,6 +291,16 @@ namespace GuideCat.Screens
                         Tts.Speak(Loc.T("lobby.now_customizing", new { name = name() }), interrupt: true);
                 },
             };
+        }
+
+        // How the seat's player is drawn right now (outfit and face color).
+        private static string Look(LobbyPlayerSlotView v, MenuLobby lobby)
+        {
+            var players = lobby?.m_GameContext?.GameData?.Players;
+            if (players == null) return null;
+            foreach (var p in players)
+                if (p != null && p.PlayerId == v.m_PlayerId) return Localization.Art.Player(p.Customisation);
+            return null;
         }
 
         private static string SeatKind(LobbyPlayerSlotView v)
@@ -348,6 +360,7 @@ namespace GuideCat.Screens
                 HoverSound = () => { GameUi.EnsureVisible(s.gameObject); GameUi.Select(s); },
                 OnActivate = () => { GameUi.Select(s); GameUi.Submit(s); },
                 SearchText = item.Name,
+                Description = item.Art,
             };
         }
 
@@ -357,6 +370,7 @@ namespace GuideCat.Screens
         private sealed class PickerItem
         {
             public Func<string> Name;
+            public Func<string> Art;
             public Func<bool> Selected;
             public Func<bool> Locked;
 
@@ -381,6 +395,7 @@ namespace GuideCat.Screens
                 => new PickerItem
                 {
                     Name = () => DisplayName(id(), suffix) ?? Loc.T("value.unlabelled"),
+                    Art = () => suffix == "Face" ? Localization.Art.Face("facepicker", id()) : Localization.Art.Of(suffix.ToLowerInvariant() + "." + id()),
                     Selected = () => { try { return selected(); } catch { return false; } },
                     Locked = () => { try { return locked(); } catch { return false; } },
                 };
