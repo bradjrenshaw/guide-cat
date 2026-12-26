@@ -573,6 +573,9 @@ namespace GuideCat.Screens
                     var ordered = new List<TMPro.TMP_Text>();
                     foreach (var row in GameUi.HierarchyRows(GameUi.LayoutOrder(root.transform, texts, t => t.transform), t => trects[t.Pointer], t => t.transform, band))
                         ordered.AddRange(row);
+                    // Settings' build number is on every tab, so on the Rules tab it isn't part of the page.
+                    var build = paged && menu != null && menu.TryCast<MenuSettings>() != null ? ordered.Find(t => t.gameObject.name == "Changelist") : null;
+                    if (build != null) ordered.Remove(build);
                     for (int i = 0; i < ordered.Count; i++)
                     {
                         var text = ordered[i];
@@ -604,6 +607,11 @@ namespace GuideCat.Screens
                         });
                     }
                     if (paged) b.PopContext();
+                    if (build != null)
+                    {
+                        b.BeginStop("text");
+                        b.AddLabel(ControlId.Referenced(build, "text:" + PathOf(build.transform)), () => GameUi.Clean(build.text));
+                    }
                 }
             }
 
@@ -2267,7 +2275,10 @@ namespace GuideCat.Screens
         {
             var parent = t.transform.parent;
             if (parent == null) return false;
-            if (parent.GetComponentInChildren<EK.UI.MGSListSelector>() != null) return true; // a selector's title
+            // A selector's title is right beside it. One deeper down is something else's: Settings' build
+            // number sits next to whole tabs, and two of them hold selectors.
+            for (int i = 0; i < parent.childCount; i++)
+                if (parent.GetChild(i).GetComponent<EK.UI.MGSListSelector>() is var beside && beside != null && beside.isActiveAndEnabled) return true;
             // Only a control BESIDE the text (a sibling, or directly inside one): a heading whose panel holds
             // a toggle somewhere deeper (Bubble's privacy consent) isn't that toggle's label.
             for (int i = 0; i < parent.childCount; i++)
