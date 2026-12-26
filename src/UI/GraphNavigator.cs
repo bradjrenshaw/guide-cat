@@ -78,6 +78,12 @@ namespace GuideCat.UI
             if (screen != null) _states.Remove(screen);
         }
 
+        public override void ForgetStops(object keepStop)
+        {
+            foreach (var stop in new List<object>(_state.StopMemory.Keys))
+                if (!Equals(stop, keepStop)) _state.StopMemory.Remove(stop);
+        }
+
         public override void FocusNode(ControlId id, bool announce = true)
         {
             if (id == null) return;

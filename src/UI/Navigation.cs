@@ -36,6 +36,9 @@ namespace GuideCat.UI
         /// <summary>Notify that a screen closed (its per-screen nav state is dropped).</summary>
         public static void ScreenClosed(Screens.Screen screen) => Active?.ScreenClosed(screen);
 
+        /// <summary>Forget where Tab last was in every stop but one — see <see cref="Navigator.ForgetStops"/>.</summary>
+        public static void ForgetStops(object keepStop) => Active?.ForgetStops(keepStop);
+
         /// <summary>Move focus to a graph node by id (graph-native screens).</summary>
         public static void FocusNode(UI.Graph.ControlId id, bool announce = true) => Active?.FocusNode(id, announce);
 

@@ -161,12 +161,14 @@ namespace GuideCat.Screens
         // name is spoken just ahead of the first control, on the frame the controls appear.
         private bool _announced;
 
+        private string _settingsTab; // Settings: the tab open at the last build
         private IntPtr _defaultStart; // the game's default-selected object for this showing
 
         public override void OnFocus()
         {
             _announced = false;
             _defaultStart = IntPtr.Zero;
+            _settingsTab = null;
             _readySince = -1;
             _hubPage = _hubParentPage = IntPtr.Zero; // Bubble's panel is shown again, not re-created
             _hubReturnStop = null;
@@ -440,7 +442,14 @@ namespace GuideCat.Screens
                     b.PopContext();
                 }
                 var openTab = tabs.Find(t => GameUi.IsSelectedTab(t));
-                if (openTab != null) settingsPage = GameUi.Label(openTab);
+                if (openTab != null)
+                {
+                    settingsPage = GameUi.Label(openTab);
+                    // Another tab was opened: its lists start at the top, wherever you were in them before.
+                    var name = openTab.gameObject.name;
+                    if (_settingsTab != null && _settingsTab != name) GuideCat.UI.Navigation.ForgetStops("tabs");
+                    _settingsTab = name;
+                }
                 legal = controls.FindAll(c => c.gameObject.name == "BtnTOS" || c.gameObject.name == "BtnPP");
                 legal.Sort((p, q) => rects[p.Pointer].center.x.CompareTo(rects[q.Pointer].center.x));
                 controls.RemoveAll(c => legal.Exists(l => l.Pointer == c.Pointer));
@@ -630,8 +639,7 @@ namespace GuideCat.Screens
                     if (t.isActiveAndEnabled && IsBuildNumber(t) && GameUi.OnScreen(t.gameObject, scrollReachable: false)) { build = t; break; }
                 if (legal.Count > 0 || build != null)
                 {
-                    // Remembered per tab: the build number, last read on Graphics, isn't where General's starts.
-                    b.BeginStop("info:" + settingsPage);
+                    b.BeginStop("info");
                     b.PushContext("", Loc.T("role.list"));
                     foreach (var s in legal) b.AddItem(ControlIdOf(s), Vtable(s, null));
                     if (build != null)

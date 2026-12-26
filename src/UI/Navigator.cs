@@ -51,6 +51,10 @@ namespace GuideCat.UI
         /// leak one-shot child instances). Covered-but-alive screens always keep theirs.</summary>
         public virtual void ScreenClosed(Screen screen) { }
 
+        /// <summary>Drop the remembered position of every Tab-stop but <paramref name="keepStop"/> (a page
+        /// was switched: the new one is read from the top).</summary>
+        public virtual void ForgetStops(object keepStop) { }
+
         /// <summary>Move focus to a graph node by id (graph-native screens' analog of
         /// <see cref="Focus"/>) — applied when the node exists in a render, with one retry frame for
         /// content that appears mid-build (e.g. focusing a node just added by an action).</summary>
