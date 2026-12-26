@@ -29,6 +29,18 @@ namespace GuideCat.Screens
 
         public override bool IsActive() => !Table.InGame && View() != null;
 
+        public override string Description
+        {
+            get
+            {
+                var view = View();
+                if (view == null) return null;
+                foreach (var p in Phases(view))
+                    if (p.TryCast<EK.View.LeaderboardsPointProgressionEndGameView>() != null) return Localization.Art.Of("screen.endgame.treats");
+                return null;
+            }
+        }
+
         public override void Build(GraphBuilder b)
         {
             var view = View();
@@ -186,7 +198,9 @@ namespace GuideCat.Screens
                 var wait = Text(v.m_NextSeasonTimerLbl);
                 if (wait != null) lines.Add(wait);
             }
-            var total = Text(v.m_PlayerCount);
+            // The total under the bar counts up or down to the new one (m_PlayerCount is the top rank's, shown
+            // only there): read where it ends.
+            var total = Text(v.m_PlayerCount) ?? (Text(v.m_TreatChangeLabel) != null ? v.m_EndTreats.ToString() : null);
             if (total != null) lines.Add(Loc.T("endgame.total", new { count = total }));
             var lower = RankName(v.m_LowerRankSymbol);
             var lowerPts = Text(v.m_LowerRankTreatCount);
@@ -331,12 +345,15 @@ namespace GuideCat.Screens
         private static List<(int, string)> Rankings(EK.EndGameView view)
         {
             var result = new List<(int, string)>();
+            // Leaving a game shows only your banner, moved into the first place's slot: "Fifth" is then found
+            // both there and as its own slot, so each banner is read once.
+            var read = new HashSet<System.IntPtr>();
             for (int i = 0; i < Slots.Length; i++)
             {
                 var slot = FindChild(view.transform, Slots[i]);
                 if (slot == null || !slot.gameObject.activeInHierarchy) continue;
                 var rankT = FindChild(slot, "Ranking", activeOnly: true);
-                if (rankT == null || !rankT.gameObject.activeInHierarchy) continue;
+                if (rankT == null || !rankT.gameObject.activeInHierarchy || !read.Add(rankT.Pointer)) continue;
                 var rank = GameUi.Clean(rankT.GetComponent<TMPro.TMP_Text>()?.text);
                 // The name is the Ranking's parent (opponents) or a sibling label (the local player's banner).
                 var name = GameUi.Clean(rankT.parent.GetComponent<TMPro.TMP_Text>()?.text);

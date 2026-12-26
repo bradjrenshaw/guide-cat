@@ -318,6 +318,7 @@ namespace GuideCat.Screens
         {
             TablePrompts.Tick();
             Tutorial.Tick();
+            TickHeld();
             // A tutorial panel takes focus when it comes up. It can come up before the table's graph has it
             // (the first one arrives with the table itself), so keep asking until focus is in the prompt.
             long tutorial = Tutorial.PromptToken;
@@ -443,7 +444,45 @@ namespace GuideCat.Screens
         {
             if (BehindTutorialPanel()) return;
             if (!CanDraw()) { Tts.Speak(Loc.T("table.cant_draw"), interrupt: true); return; }
-            Table.Input?.DrawCardDispatcher.Dispatch();
+            var input = Table.Input;
+            if (input == null) return;
+            WhenListening(() => input.DrawCardDispatcher.m_Subscribers.Count > 0, CanDraw, () => input.DrawCardDispatcher.Dispatch());
+        }
+
+        // The state says it's your move a moment before the game listens for it (it finishes its animations
+        // first): an input sent in that gap reaches nobody and is lost without a word. Such a press is held
+        // until the game listens, and dropped when the move isn't yours any more or it takes too long.
+        private static Func<bool> _heldReady, _heldValid;
+        private static Action _heldSend;
+        private static float _heldUntil;
+        private const float HoldSeconds = 5f;
+
+        private static void WhenListening(Func<bool> ready, Func<bool> valid, Action send)
+        {
+            _heldSend = null; // a newer press replaces a held one
+            if (ready()) { send(); return; }
+            _heldReady = ready;
+            _heldValid = valid;
+            _heldSend = send;
+            _heldUntil = UnityEngine.Time.unscaledTime + HoldSeconds;
+            Main.Log?.Log("[table] holding a move until the game listens");
+        }
+
+        private static void TickHeld()
+        {
+            if (_heldSend == null) return;
+            if (!Table.InGame || !_heldValid()) { _heldSend = null; return; }
+            if (_heldReady())
+            {
+                var send = _heldSend;
+                _heldSend = null;
+                send();
+            }
+            else if (UnityEngine.Time.unscaledTime > _heldUntil)
+            {
+                _heldSend = null;
+                Tts.Speak(Loc.T("table.not_now"), interrupt: true);
+            }
         }
 
         public static void Nope()
@@ -489,11 +528,11 @@ namespace GuideCat.Screens
                 var combo = new Il2CppSystem.Collections.Generic.List<GameCard>();
                 foreach (var id in _marked) if (_hand.TryGetValue(id, out var c)) combo.Add(c);
                 _marked.Clear();
-                input.PlayComboDispatcher.Dispatch(combo);
+                WhenListening(() => input.PlayComboDispatcher.m_Subscribers.Count > 0, () => Table.MyState == state, () => input.PlayComboDispatcher.Dispatch(combo));
                 return;
             }
             _marked.Clear();
-            input.PlayCardDispatcher.Dispatch(card);
+            WhenListening(() => input.PlayCardDispatcher.m_Subscribers.Count > 0, () => Table.MyState == state, () => input.PlayCardDispatcher.Dispatch(card));
         }
 
         /// <summary>Space: mark or unmark the focused hand card for a combo.</summary>
