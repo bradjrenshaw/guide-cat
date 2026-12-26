@@ -1,6 +1,7 @@
-"""Check the translated locale files against English (assets/locale/en/ui.json).
+"""Check the translated locale files against English (assets/locale/en/*.json).
 
-For every other language folder under assets/locale:
+For every other language folder under assets/locale, and every table (ui.json: the mod's own words;
+art.json: picture descriptions, reported as one line while a language has none):
   - the file is valid JSON of string -> string;
   - every English key is there (a missing one is spoken in English, which is allowed but reported);
   - every string uses exactly the {placeholders} its English string uses;
@@ -19,8 +20,8 @@ ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
 HOLE = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
 
 
-def load(lang):
-    with io.open(os.path.join(ROOT, lang, "ui.json"), encoding="utf-8-sig") as f:
+def load(lang, name):
+    with io.open(os.path.join(ROOT, lang, name), encoding="utf-8-sig") as f:
         return json.load(f)
 
 
@@ -33,13 +34,21 @@ def base_of(key, english):
 
 
 def main():
-    english = load("en")
+    return 1 if sum(check(n) for n in sorted(os.listdir(os.path.join(ROOT, "en"))) if n.endswith(".json")) else 0
+
+
+def check(name):
+    english = load("en", name)
     bad = 0
+    print("%s: en has %d strings" % (name, len(english)))
     for lang in sorted(os.listdir(ROOT)):
-        if lang == "en" or not os.path.isfile(os.path.join(ROOT, lang, "ui.json")):
+        if lang == "en" or not os.path.isdir(os.path.join(ROOT, lang)):
+            continue
+        if not os.path.isfile(os.path.join(ROOT, lang, name)):
+            print("%s: not translated (spoken in English)" % lang)
             continue
         try:
-            table = load(lang)
+            table = load(lang, name)
         except Exception as e:  # noqa: BLE001
             print("%s: not valid JSON: %s" % (lang, e))
             bad += 1
@@ -73,7 +82,7 @@ def main():
         for p in problems:
             print("  PROBLEM " + p)
         bad += len(problems)
-    return 1 if bad else 0
+    return bad
 
 
 if __name__ == "__main__":

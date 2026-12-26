@@ -149,6 +149,8 @@ namespace GuideCat.Screens
 
         public override string ScreenName => _root != null ? Title(_root) : null;
 
+        public override string Description => _menu != null && _menu.TryCast<MenuMainMenu>() != null ? Localization.Art.Of("screen.main_menu") : null;
+
         public override List<string> GetHelpMessages()
         {
             var lines = new List<string>();

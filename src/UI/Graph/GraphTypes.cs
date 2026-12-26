@@ -120,6 +120,9 @@ namespace GuideCat.UI.Graph
         /// behavior (speak, or open the drill-in tooltip reader), so the core stays game-agnostic.</summary>
         public Action OnTooltip;
 
+        /// <summary>Optional. What the control looks like (semicolon). Null or empty = no description.</summary>
+        public Func<string> Description;
+
         /// <summary>Optional. Drag/drop participation (Backslash) — pick up here, or place the held
         /// thing here. The action owns the whole pick-up/place state machine (see ItemDrag); the core
         /// only dispatches.</summary>

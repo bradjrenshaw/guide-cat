@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using EK.Shop;
 using EK.UI.MenuSystem;
 using GuideCat.Game;
+using GuideCat.Localization;
 using GuideCat.UI;
 using GuideCat.UI.Graph;
 using UnityEngine;
@@ -27,10 +28,12 @@ namespace GuideCat.Screens
             var carousel = main.m_ShopCarousel;
             var known = new HashSet<IntPtr>();
             bool Shown(Selectable s) => s != null && s.isActiveAndEnabled && GameUi.OnScreen(s.gameObject);
-            void Button(Selectable s)
+            void Button(Selectable s, string art = null)
             {
                 if (!Shown(s) || !known.Add(s.Pointer)) return;
-                b.AddItem(ControlIdOf(s), Vtable(s, null));
+                var vt = Vtable(s, null);
+                if (art != null) vt.Description = () => Art.Of(art);
+                b.AddItem(ControlIdOf(s), vt);
             }
 
             // Anything the menu shows that isn't placed below (a button a game update adds) still gets read.
@@ -47,14 +50,14 @@ namespace GuideCat.Screens
 
             b.BeginStop("menu");
             b.PushContext("", Loc.T("role.list"));
-            Button(main.m_ButtonPlay);
-            Button(main.m_Leaderboards);
-            Button(main.m_ButtonSettings);
+            Button(main.m_ButtonPlay, "main.play");
+            Button(main.m_Leaderboards, "main.leaderboards");
+            Button(main.m_ButtonSettings, "main.settings");
             foreach (var s in others) Button(s);
             b.PopContext();
 
             b.BeginStop("profile");
-            Button(profile);
+            Button(profile, "main.profile");
 
             b.BeginStop(HighlightsStop);
             b.PushContext(HighlightsName(), Loc.T("role.list"));
@@ -65,6 +68,7 @@ namespace GuideCat.Screens
                 {
                     Announcements = new[] { new NodeAnnouncement(() => CardName(carousel), kind: AnnouncementKinds.Label) },
                     ControlType = ControlTypes.Carousel,
+                    Description = () => CardArt(carousel),
                     HoverSound = () => { var c = ShownCard(carousel); if (c != null) GameUi.Select(c); },
                     // No press of its own: a click on the picture only selects that card. Learn More opens it.
                     OnAdjust = (sign, large) => TurnCard(carousel, sign),
@@ -75,6 +79,7 @@ namespace GuideCat.Screens
                     {
                         Announcements = new[] { new NodeAnnouncement(() => LinkText(CardLink(ShownCard(carousel))), kind: AnnouncementKinds.Label) },
                         ControlType = ControlTypes.Button,
+                        Description = () => Art.Of("main.learn_more"),
                         HoverSound = () => { var l = CardLink(ShownCard(carousel)); if (l != null) GameUi.Select(l); },
                         OnActivate = () =>
                         {
@@ -86,11 +91,11 @@ namespace GuideCat.Screens
                         },
                     });
             }
-            Button(main.m_ButtonShop);
+            Button(main.m_ButtonShop, "main.shop");
             b.PopContext();
 
             b.BeginStop("close");
-            Button(main.m_ButtonQuit);
+            Button(main.m_ButtonQuit, "main.close");
 
             if (Shown(main.m_ButtonPlay)) b.SetStart(ControlIdOf(main.m_ButtonPlay));
             return true;
@@ -131,6 +136,13 @@ namespace GuideCat.Screens
         {
             var card = ShownCard(carousel);
             return card != null ? GameUi.Label(card) : null;
+        }
+
+        // By product, so a card the shop puts on later has no description rather than another card's.
+        private static string CardArt(HighlightsCarousel carousel)
+        {
+            var link = ShownCard(carousel)?.GetComponentInParent<ShopHyperlink>();
+            return link != null ? Art.Of("highlight." + link.m_ProductId) : null;
         }
 
         private static Selectable CardLink(Selectable card)

@@ -101,6 +101,8 @@ loaded. Press F1 for help."** (with the version you installed). Later starts are
 | Letters | Jump to an item by its name |
 | Enter | Activate the focused item |
 | Space or F2 | Read more about the focused item |
+| Semicolon | Describe how the focused item looks |
+| Shift+Semicolon | Describe how the screen looks |
 | Escape | Back or close |
 | Control | Stop speech |
 | Control+I | Answer a game invite |

@@ -187,6 +187,12 @@ namespace GuideCat.Screens
             if (k.Shift) s += Loc.T("key.Shift") + "+";
             if (k.Alt) s += Loc.T("key.Alt") + "+";
             string id = k.Key.ToString();
+            if (k.Key == UnityEngine.InputSystem.Key.Semicolon)
+            {
+                // Bound by position: on other layouts that key prints something else (German: Ö).
+                string shown = UnityEngine.InputSystem.Keyboard.current?[k.Key]?.displayName;
+                if (!string.IsNullOrEmpty(shown) && shown != ";") return s + shown;
+            }
             return s + Localization.LocalizationManager.GetOrDefault("ui", "key." + id, id);
         }
     }

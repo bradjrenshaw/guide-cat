@@ -128,6 +128,8 @@ namespace GuideCat
             InputManager.Register("ui.back", "Back / close", InputCategory.UI).AddBinding(Key.Escape);
             InputManager.Register("ui.tooltip", "Read tooltip", InputCategory.UI)
                 .AddBinding(Key.Space).AddBinding(Key.F2);
+            InputManager.Register("ui.describe", "Describe control", InputCategory.UI).AddBinding(Key.Semicolon);
+            InputManager.Register("ui.describeScreen", "Describe screen", InputCategory.UI).AddBinding(Key.Semicolon, shift: true);
             InputManager.Register("ui.delete", "Remove", InputCategory.UI).AddBinding(Key.Delete);
             InputManager.Register("ui.home", "Jump to first item", InputCategory.UI).AddBinding(Key.Home);
             InputManager.Register("ui.end", "Jump to last item", InputCategory.UI).AddBinding(Key.End);

@@ -56,6 +56,9 @@ namespace GuideCat.Screens
         /// <summary>Spoken when the screen gains focus. Null/empty = silent.</summary>
         public virtual string ScreenName => null;
 
+        /// <summary>What the screen looks like (Shift+semicolon). Null = no description.</summary>
+        public virtual string Description => null;
+
         /// <summary>Stack layer: higher sits on top. 0 = base context, then service windows, then overlays.</summary>
         public virtual int Layer => 0;
 

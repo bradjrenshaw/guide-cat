@@ -376,6 +376,20 @@ namespace GuideCat.UI
                     Speak(Loc.T("nav.no_tooltip"));
                     return true;
                 }
+                case "ui.describe":
+                {
+                    var node = _graph?.CurrentNode;
+                    if (node == null) return false;
+                    var text = node.Vtable.Description?.Invoke();
+                    Speak(string.IsNullOrEmpty(text) ? Loc.T("nav.no_description") : text, interrupt: true);
+                    return true;
+                }
+                case "ui.describeScreen":
+                {
+                    var text = Screen?.Description;
+                    Speak(string.IsNullOrEmpty(text) ? Loc.T("nav.no_screen_description") : text, interrupt: true);
+                    return true;
+                }
                 case "ui.drag":
                 {
                     var node = _graph?.CurrentNode;
