@@ -69,6 +69,7 @@ namespace GuideCat.Screens
                     {
                         Announcements = parts,
                         ControlType = opt.Text ? ControlTypes.Text : ControlTypes.Button,
+                        Description = opt.Card == null ? null : () => Localization.Art.Card(opt.Card.CardContentId),
                         OnActivate = opt.Choose,
                     });
                 }
@@ -119,6 +120,7 @@ namespace GuideCat.Screens
             {
                 Announcements = new[] { new NodeAnnouncement(DiscardLine, kind: AnnouncementKinds.Label) },
                 ControlType = ControlTypes.Text,
+                Description = () => Localization.Art.Card(Table.TopDiscard?.CardContentId), // the card lying face up on it
             });
             for (int i = 0; i < discards.Count; i++)
             {
@@ -132,6 +134,7 @@ namespace GuideCat.Screens
                         new NodeAnnouncement(() => CardText.Rules(content), kind: AnnouncementKinds.Tooltip),
                     },
                     ControlType = ControlTypes.Card,
+                    Description = () => Localization.Art.Card(content),
                     OnTooltip = () => Tts.Speak(CardText.ExtendedRules(content) ?? Loc.T("nav.no_details"), interrupt: true),
                 });
             }
@@ -264,6 +267,7 @@ namespace GuideCat.Screens
                 },
                 ControlType = ControlTypes.Card,
                 SearchText = () => Table.CardName(card),
+                Description = () => Localization.Art.Card(content),
                 OnActivate = () => Play(card),
                 OnTooltip = () =>
                 {

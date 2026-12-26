@@ -20,6 +20,7 @@ namespace GuideCat.Screens
             public string Key;
             public Func<string> Label;
             public Func<string> Detail; // optional
+            public GameCard Card; // the card shown for this option, if it is one (for its picture's description)
             public Action Choose;
             public bool Text; // a line to read, not a choice
         }
@@ -164,6 +165,7 @@ namespace GuideCat.Screens
                 {
                     Key = "give:" + card.UniqueId,
                     Label = () => Table.CardName(card),
+                    Card = card,
                     Detail = () => CardText.Rules(card.CardContentId),
                     Choose = () => choose(card),
                 });
@@ -195,6 +197,7 @@ namespace GuideCat.Screens
                     Key = "give3:" + card.UniqueId,
                     // GiveCard: the state subscribes PlayCard (Nope), GiveCard and NopeShortcut, not PickCard (decompiled Enter).
                     Label = () => Table.CardName(card),
+                    Card = card,
                     Choose = () => Table.Input?.GiveCardDispatcher.Dispatch(card),
                 });
             }
@@ -253,6 +256,7 @@ namespace GuideCat.Screens
                 {
                     Key = "defuse:" + card.UniqueId,
                     Label = () => Table.CardName(card),
+                    Card = card,
                     Choose = () => Table.Input?.DefuseExplodingKitten.Dispatch(card),
                 });
                 break; // one is enough: any Defuse does the same
@@ -297,6 +301,7 @@ namespace GuideCat.Screens
                     {
                         Key = "future:" + n,
                         Label = () => Loc.T("prompt.future_card", new { n, card = Table.CardName(card) }),
+                        Card = card,
                         Choose = () => { },
                     });
                 }
@@ -394,6 +399,7 @@ namespace GuideCat.Screens
                 {
                     Key = "order:" + r + ":" + position,
                     Label = () => Table.CardName(card),
+                    Card = card,
                     Choose = () =>
                     {
                         _order.Add(r);

@@ -8,5 +8,8 @@ namespace GuideCat.Localization
     internal static class Art
     {
         public static string Of(string key) => LocalizationManager.GetOrDefault("art", key, null);
+
+        /// <summary>A playing card's picture, by its content id ("Defuse01": each picture has its own).</summary>
+        public static string Card(string contentId) => contentId == null ? null : Of("card." + contentId);
     }
 }

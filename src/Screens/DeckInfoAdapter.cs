@@ -58,6 +58,7 @@ namespace GuideCat.Screens
                 ControlType = ControlTypes.Card,
                 HoverSound = () => { GameUi.EnsureVisible(sel.gameObject); GameUi.Select(sel); },
                 SearchText = () => CardText.Name(id),
+                Description = () => Localization.Art.Card(id),
                 OnActivate = readFull,
                 OnTooltip = readFull,
             };
