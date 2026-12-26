@@ -155,18 +155,44 @@ namespace GuideCat.Screens
             get
             {
                 if (_menu == null) return null;
-                var art = Localization.Art.Of("screen." + _menu.GetIl2CppType().Name);
+                var name = "screen." + _menu.GetIl2CppType().Name;
+                var art = Localization.Art.Of(name);
+                // The open page of the shop and the leaderboards, by the game's name for it.
+                foreach (var path in new[] { "Tabs", "Tabs/TabContent" })
+                {
+                    var pages = art != null ? _menu.transform.Find(path) : null;
+                    for (int i = 0; pages != null && i < pages.childCount; i++)
+                    {
+                        var page = pages.GetChild(i);
+                        var text = page.gameObject.activeInHierarchy ? Localization.Art.Of(name + "." + page.gameObject.name) : null;
+                        if (text != null) art += " " + text;
+                    }
+                }
                 // The lobby stands in front of the table you'll play on, whichever that is.
                 var lobby = _menu.TryCast<MenuLobby>();
                 var table = lobby?.m_GameContext?.GameData?.LocationId;
-                return art != null && table != null ? art + Localization.Art.Of("location." + table) : art;
+                if (art != null && table != null) return art + Localization.Art.Of("location." + table);
+                // The rules are told in pictures, a few on each page; a popup without a text of its own has
+                // at most the picture it shows.
+                if (art != null && _menu.TryCast<MenuSettings>() == null) return art;
+                var pictures = Localization.Art.PicturesIn(_menu, i => i.GetComponentInParent<Selectable>() == null && GameUi.OnScreen(i.gameObject, scrollReachable: false));
+                if (art != null) pictures.Insert(0, art);
+                return pictures.Count > 0 ? string.Join(" ", pictures) : null;
             }
         }
 
         private Func<string> ControlArt(Selectable s)
         {
             var menu = _menu;
-            return () => menu == null ? null : Localization.Art.Of(menu.GetIl2CppType().Name + "." + s.gameObject.name);
+            return () =>
+            {
+                var own = menu == null ? null : Localization.Art.Of(menu.GetIl2CppType().Name + "." + s.gameObject.name);
+                if (own != null) return own;
+                // A shop advert's button stands for its whole card.
+                var advert = s.GetComponentInParent<EK.Shop.ShopHyperlink>();
+                if (advert != null) return Localization.Art.Of("highlight." + advert.m_ProductId) ?? Localization.Art.Picture(advert);
+                return Localization.Art.Picture(s);
+            };
         }
 
         public override List<string> GetHelpMessages()
@@ -710,7 +736,6 @@ namespace GuideCat.Screens
                 else
                 {
                     var vt = Vtable(s, context.TryGetValue(s.Pointer, out var card) ? card : null);
-                    vt.Description ??= ControlArt(s);
                     b.AddItem(ControlId.Referenced(s, IdOf(s)), vt);
                 }
             }
@@ -959,6 +984,7 @@ namespace GuideCat.Screens
             // Extra text on the control itself (a mode card's blurb); a kind of its own so it can become a
             // user setting. Spoken after the role/state, before the position.
             parts.Add(new NodeAnnouncement(() => GameUi.Description(s), kind: AnnouncementKinds.Tooltip));
+            vt.Description = ControlArt(s);
             return vt;
         }
 
@@ -1390,6 +1416,13 @@ namespace GuideCat.Screens
                     }, kind: AnnouncementKinds.Label) },
                     ControlType = ControlTypes.Text,
                     HoverSound = () => GameUi.EnsureVisible(stat.gameObject),
+                    Description = () =>
+                    {
+                        // Your most used outfit is a live character; the others are pictures (a rank has a badge in each column).
+                        var avatar = stat.GetComponentInChildren<EK.UI.AvatarLoader>();
+                        var outfit = avatar != null ? avatar.m_CurrentAvatarData : null;
+                        return outfit != null ? Localization.Art.Of("outfit." + outfit.UniqueId) : Localization.Art.AllPictures(stat);
+                    },
                 });
             }
             b.PopContext();
@@ -1563,6 +1596,7 @@ namespace GuideCat.Screens
                 Announcements = new[] { new NodeAnnouncement(() => RankRowText(entry, lb), kind: AnnouncementKinds.Label) },
                 ControlType = ControlTypes.Text,
                 HoverSound = () => GameUi.EnsureVisible(entry.gameObject),
+                Description = () => Localization.Art.Picture(entry.m_PlayerRankSymbol),
                 SearchText = () => entry.m_PlayerName != null ? GameUi.Clean(entry.m_PlayerName.text) : null,
             });
             return id;

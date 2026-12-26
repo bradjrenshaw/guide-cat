@@ -1,3 +1,8 @@
+using System.Collections.Generic;
+using System.Text.RegularExpressions;
+using UnityEngine;
+using UnityEngine.UI;
+
 namespace GuideCat.Localization
 {
     /// <summary>
@@ -25,6 +30,60 @@ namespace GuideCat.Localization
         {
             var color = Of("face." + colorId);
             return color == null ? null : Of(key)?.Replace("{color}", color);
+        }
+
+        // The game's picture files, by their names. The same drawing comes in several sizes (a deck's button,
+        // its icon, its info header) and those share one text.
+        private static readonly (Regex Name, string Key)[] Pictures =
+        {
+            (new Regex("^(?:ImgGameType|ImgDeckInfo|DeckIcon|BigImg|SmallImg)([A-Za-z]+)"), "deck.$1"),
+            (new Regex("^(?:Icon)?(Bronze|Silver|Gold|Platinum|Emerald|Sapphire|Ruby|Diamond)Leaderboard"), "rank.$1"),
+            (new Regex("^([A-Za-z]+)_Pack_(?:Preview|Thumbnail)"), "shop.$1"),
+            (new Regex("^([A-Za-z]+)_Bundle_Preview_2"), "shop.$1"), // the pack's own picture again, cropped
+            (new Regex("^([A-Za-z]+)_Bundle_Preview"), "shopbundle.$1"),
+            (new Regex("^[A-Za-z]+_Outfit_Snowglobe"), "outfit.SnowGlobe"),
+            (new Regex("^[A-Za-z]+_Outfit_([A-Za-z]+)"), "outfit.$1"),
+            (new Regex("^([A-Za-z]+)_CardBack"), "cardback.$1"),
+            (new Regex("^([A-Za-z]+)_Emojis"), "emojipack.$1"),
+            (new Regex("^([A-Za-z]+)_Location"), "location.$1"),
+        };
+
+        private static string Sprite(string name)
+        {
+            foreach (var (rx, key) in Pictures)
+            {
+                var m = rx.Match(name);
+                if (m.Success) return Of(m.Result(key));
+            }
+            return Of("pic." + name);
+        }
+
+        /// <summary>The described pictures showing in this part of the screen, each once.</summary>
+        public static List<string> PicturesIn(Component root, System.Func<Image, bool> where = null)
+        {
+            var texts = new List<string>();
+            if (root == null) return texts;
+            foreach (var img in root.GetComponentsInChildren<Image>())
+            {
+                if (!img.isActiveAndEnabled || img.sprite == null || (where != null && !where(img))) continue;
+                var text = Sprite(img.sprite.name);
+                if (text != null && !texts.Contains(text)) texts.Add(text);
+            }
+            return texts;
+        }
+
+        /// <summary>All of them, one after the other, or null.</summary>
+        public static string AllPictures(Component root)
+        {
+            var texts = PicturesIn(root);
+            return texts.Count > 0 ? string.Join(" ", texts) : null;
+        }
+
+        /// <summary>The first described picture on a control or in its card, or null.</summary>
+        public static string Picture(Component root)
+        {
+            var texts = PicturesIn(root);
+            return texts.Count > 0 ? texts[0] : null;
         }
     }
 }

@@ -60,20 +60,24 @@ namespace GuideCat.Screens
 
             ControlId start = null;
             // A line of read-only text in the current list; the first one is where the tab opens.
-            void Line(string key, Func<string> text, bool canStart = true)
+            void Line(string key, Func<string> text, bool canStart = true, Func<string> art = null)
             {
                 string now;
                 try { now = text(); } catch { now = null; }
                 if (string.IsNullOrEmpty(now)) return; // nothing showing for it right now
                 var id = ControlId.Structural(key);
-                b.AddLabel(id, () => { try { return text(); } catch { return null; } });
+                b.AddItem(id, new NodeVtable
+                {
+                    Announcements = new[] { new NodeAnnouncement(() => { try { return text(); } catch { return null; } }) },
+                    Description = art,
+                });
                 if (canStart && start == null) start = id;
             }
-            void BuyButton(OwnableStoreItem item, Func<string> what)
+            void BuyButton(OwnableStoreItem item, Func<string> what, UnityEngine.Component picture, bool all = false)
             {
                 Selectable buy = item != null ? item.m_BuyButton : null;
                 if (buy == null || !buy.gameObject.activeInHierarchy) return;
-                b.AddItem(ControlIdOf(buy), ShopBuy.Vtable(buy, what));
+                b.AddItem(ControlIdOf(buy), ShopBuy.Vtable(buy, what, () => all ? Localization.Art.AllPictures(picture) : Localization.Art.Picture(picture)));
             }
 
             if (pass != null)
@@ -81,8 +85,8 @@ namespace GuideCat.Screens
                 b.BeginStop("pass");
                 b.PushContext(open ?? "", Loc.T("role.list"));
                 int n = 0;
-                foreach (var line in ShopView.PassLines(pass)) Line("shop:pass:" + n++, line);
-                BuyButton(pass.m_Button, () => open);
+                foreach (var (line, item) in ShopView.PassLines(pass)) Line("shop:pass:" + n++, line, art: () => Localization.Art.AllPictures(item));
+                BuyButton(pass.m_Button, () => open, pass);
                 Selectable more = pass.m_LearnMoreButton;
                 if (more != null && more.isActiveAndEnabled) b.AddItem(ControlIdOf(more), Vtable(more, null));
                 b.PopContext();
@@ -121,10 +125,12 @@ namespace GuideCat.Screens
                 {
                     b.BeginStop("pack");
                     b.PushContext(ShopView.PackName(shown) ?? "", Loc.T("role.list"));
-                    Line("shop:pack", () => ShopView.PackDetails(ShopView.Shown(packs)), canStart: false);
+                    // "Includes 2 Outfits, 1 Location...": the row of pictures of those, which an owned pack has no buttons for.
+                    Line("shop:pack", () => ShopView.PackDetails(ShopView.Shown(packs)), canStart: false,
+                         art: () => ShopView.PartPictures(ShopView.Shown(packs)));
                     void Part(EK.PackItemPartView part, string key)
                     {
-                        if (part != null) BuyButton(part.m_OwnableStoreItem, () => Loc.T(key));
+                        if (part != null) BuyButton(part.m_OwnableStoreItem, () => Loc.T(key), part);
                     }
                     Part(shown.m_OutfitOneItem, "shop.part.outfit1");
                     Part(shown.m_OutfitTwoItem, "shop.part.outfit2");
@@ -132,7 +138,7 @@ namespace GuideCat.Screens
                     Part(shown.m_EmojiItem, "shop.part.emoji");
                     Part(shown.m_LocationItem, "shop.part.location");
                     if (shown.m_FullPackItem != null)
-                        BuyButton(shown.m_FullPackItem.m_OwnableStoreItem, () => ShopView.PackName(ShopView.Shown(packs)));
+                        BuyButton(shown.m_FullPackItem.m_OwnableStoreItem, () => ShopView.PackName(ShopView.Shown(packs)), shown.m_FullPackItem);
                     b.PopContext();
                 }
             }
@@ -143,7 +149,7 @@ namespace GuideCat.Screens
                 b.PushContext(open ?? "", Loc.T("role.list"));
                 int n = 0;
                 foreach (var line in ShopView.BundleLines(bundles)) Line("shop:bundle:" + n++, line);
-                BuyButton(bundle.m_OwnableStoreItem, () => ShopText.Of(bundle.m_BundleName));
+                BuyButton(bundle.m_OwnableStoreItem, () => ShopText.Of(bundle.m_BundleName), bundle, all: true);
                 b.PopContext();
             }
 
@@ -168,14 +174,19 @@ namespace GuideCat.Screens
                 b.BeginStop("deck:" + d);
                 b.PushContext(ShopText.Of(deck.m_DeckName) ?? "", Loc.T("role.list"));
                 int n = 0;
-                foreach (var line in ShopLearnMoreAdapter.DeckLines(deck))
+                foreach (var (line, picture) in ShopLearnMoreAdapter.DeckLines(deck))
                 {
                     var text = line;
+                    var shown = picture;
                     string now;
                     try { now = text(); } catch { now = null; }
                     if (string.IsNullOrEmpty(now)) continue;
                     var id = ControlId.Structural("shop:deck:" + d + ":" + n++);
-                    b.AddLabel(id, () => { try { return text(); } catch { return null; } });
+                    b.AddItem(id, new NodeVtable
+                    {
+                        Announcements = new[] { new NodeAnnouncement(() => { try { return text(); } catch { return null; } }) },
+                        Description = () => Localization.Art.Picture(shown),
+                    });
                     if (start == null) start = id;
                 }
                 b.PopContext();

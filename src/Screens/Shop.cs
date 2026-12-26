@@ -35,7 +35,7 @@ namespace GuideCat.Screens
         }
 
         /// <summary>A buy button named with what it buys ("Buy, Kitchen Chaos"; "Owned, first outfit").</summary>
-        public static NodeVtable Vtable(Selectable s, Func<string> what)
+        public static NodeVtable Vtable(Selectable s, Func<string> what, Func<string> art = null)
         {
             Func<string> label = () =>
             {
@@ -54,6 +54,7 @@ namespace GuideCat.Screens
                 ControlType = ControlTypes.Button,
                 HoverSound = () => { GameUi.EnsureVisible(s.gameObject); GameUi.Select(s); },
                 SearchText = label,
+                Description = art,
                 OnActivate = () => Press(s),
             };
         }
@@ -138,6 +139,7 @@ namespace GuideCat.Screens
                 ControlType = ControlTypes.Button,
                 HoverSound = () => { GameUi.EnsureVisible(button.gameObject); GameUi.Select(button); },
                 SearchText = name,
+                Description = () => Localization.Art.Picture(thumb),
                 OnActivate = () =>
                 {
                     GameUi.Select(button);
@@ -194,9 +196,23 @@ namespace GuideCat.Screens
             return lines;
         }
 
-        public static IList<Func<string>> PassLines(SeasonPassTab pass)
+        /// <summary>What an owned or offered pack holds, as drawn: outfits, card back, emojis, location.</summary>
+        public static string PartPictures(EK.PackDetailsView p)
         {
-            var lines = new List<Func<string>>();
+            if (p == null) return null;
+            var texts = new List<string>();
+            foreach (var part in new[] { p.m_OutfitOneItem, p.m_OutfitTwoItem, p.m_CardBackItem, p.m_EmojiItem, p.m_LocationItem })
+            {
+                var text = Localization.Art.Picture(part);
+                if (text != null) texts.Add(text);
+            }
+            return texts.Count > 0 ? string.Join(" ", texts) : null;
+        }
+
+        /// <summary>The pass's lines, each with the part of the screen its pictures are in (null: none).</summary>
+        public static IList<(Func<string>, UnityEngine.Component)> PassLines(SeasonPassTab pass)
+        {
+            var lines = new List<(Func<string>, UnityEngine.Component)>();
             // The tab's own text (its heading, a sale badge when one shows): not a button's caption, not
             // part of an expansion's panel. The heading is drawn twice (two text objects): once is enough.
             var said = new HashSet<string>();
@@ -206,12 +222,12 @@ namespace GuideCat.Screens
                 if (GameUi.OwnerOf(t.transform) != null || t.GetComponentInParent<VIPShopItem>() != null) continue;
                 if (!said.Add(GameUi.Clean(t.text).Trim())) continue;
                 var text = t;
-                lines.Add(() => text != null && text.isActiveAndEnabled ? GameUi.Clean(text.text) : null);
+                lines.Add((() => text != null && text.isActiveAndEnabled ? GameUi.Clean(text.text) : null, null));
             }
             foreach (var item in pass.GetComponentsInChildren<VIPShopItem>())
             {
                 var it = item;
-                lines.Add(() => PassItemLine(it));
+                lines.Add((() => PassItemLine(it), it));
             }
             return lines;
         }
@@ -289,14 +305,14 @@ namespace GuideCat.Screens
 
         /// <summary>One expansion's lines under its name: its blurb, "Cards Included: ..." as one line, and
         /// each deck with its description.</summary>
-        public static IList<Func<string>> DeckLines(LearnMoreDeckContainer deck)
+        public static IList<(Func<string>, UnityEngine.Component)> DeckLines(LearnMoreDeckContainer deck)
         {
-            var lines = new List<Func<string>> { () => ShopText.Of(deck.m_DeckDescription), () => CardsLine(deck) };
+            var lines = new List<(Func<string>, UnityEngine.Component)> { (() => ShopText.Of(deck.m_DeckDescription), deck), (() => CardsLine(deck), null) };
             if (deck.m_RecipesInfoContainer != null)
                 foreach (var r in deck.m_RecipesInfoContainer.GetComponentsInChildren<VIPRecipeInfo>())
                 {
                     var recipe = r;
-                    lines.Add(() => ShopText.Join(": ", ShopText.Of(recipe.m_RecipeName), ShopText.Of(recipe.m_RecipeDescription)));
+                    lines.Add((() => ShopText.Join(": ", ShopText.Of(recipe.m_RecipeName), ShopText.Of(recipe.m_RecipeDescription)), recipe));
                 }
             return lines;
         }

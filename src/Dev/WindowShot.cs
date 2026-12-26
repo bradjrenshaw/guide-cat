@@ -59,17 +59,32 @@ namespace GuideCat.DevTools
         [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr h);
         [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr h, int cmd);
 
-        /// <summary>A minimized window draws nothing: bring it up behind the others, without taking focus.
-        /// True when it was minimized (put it back with <see cref="Minimize"/>).</summary>
+        [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(IntPtr h, int attr, ref int value, int size);
+
+        // A cloaked window is drawn but never reaches the screen, so the person at the computer sees nothing.
+        private static void Cloak(IntPtr h, bool on)
+        {
+            int v = on ? 1 : 0;
+            DwmSetWindowAttribute(h, 13, ref v, 4); // DWMWA_CLOAK
+        }
+
+        /// <summary>A minimized window draws nothing: bring it up, cloaked and without taking focus. True when
+        /// it was minimized (put it back with <see cref="Minimize"/>).</summary>
         public static bool RestoreQuietly()
         {
             IntPtr h = GameWindow();
             if (h == IntPtr.Zero || !IsIconic(h)) return false;
+            Cloak(h, true);
             ShowWindow(h, 4); // SW_SHOWNOACTIVATE
             return true;
         }
 
-        public static void Minimize() => ShowWindow(GameWindow(), 7); // SW_SHOWMINNOACTIVE
+        public static void Minimize()
+        {
+            IntPtr h = GameWindow();
+            ShowWindow(h, 7); // SW_SHOWMINNOACTIVE
+            Cloak(h, false);
+        }
 
         public static string Capture(int maxWidth = 1600)
         {

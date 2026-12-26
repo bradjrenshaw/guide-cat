@@ -36,8 +36,12 @@ namespace GuideCat.Screens
                 var view = View();
                 if (view == null) return null;
                 foreach (var p in Phases(view))
+                {
                     if (p.TryCast<EK.View.LeaderboardsPointProgressionEndGameView>() != null) return Localization.Art.Of("screen.endgame.treats");
-                return null;
+                    if (p.TryCast<EK.UI.LeaderboardsCurrentLeaderboardPositionView>() != null) return Localization.Art.Of("screen.endgame.position");
+                    return null;
+                }
+                return Rankings(view).Count == 1 ? Localization.Art.Of("screen.endgame.left") : Localization.Art.Of("screen.endgame");
             }
         }
 
@@ -59,10 +63,17 @@ namespace GuideCat.Screens
                 var banner = ResultBanner(view);
                 if (banner != null) b.AddLabel(ControlId.Structural("banner"), () => banner);
                 var ranks = Rankings(view);
-                foreach (var (pos, line) in ranks)
+                foreach (var (pos, line, slot) in ranks)
                 {
                     var text = line;
-                    b.AddLabel(ControlId.Structural("rank:" + pos), () => text);
+                    var who = slot;
+                    // Only the winner is still in one piece; leaving a game puts you on your own, but not as the winner.
+                    bool alive = pos == 0 && ranks.Count > 1;
+                    b.AddItem(ControlId.Structural("rank:" + pos), new NodeVtable
+                    {
+                        Announcements = new[] { new NodeAnnouncement(() => text) },
+                        Description = () => PodiumArt(who, alive),
+                    });
                 }
                 if (ranks.Count == 0) b.AddLabel(ControlId.Structural("rank:none"), () => Loc.T("event.game_over"));
             }
@@ -77,7 +88,11 @@ namespace GuideCat.Screens
                     foreach (var line in lines)
                     {
                         var text = line;
-                        b.AddLabel(ControlId.Structural("phase:" + (n++)), () => text);
+                        b.AddItem(ControlId.Structural("phase:" + (n++)), new NodeVtable
+                        {
+                            Announcements = new[] { new NodeAnnouncement(() => text) },
+                            Description = () => RankArt(text),
+                        });
                     }
                 }
             }
@@ -143,7 +158,7 @@ namespace GuideCat.Screens
             foreach (var t in top.GetComponentsInChildren<TMPro.TMP_Text>(false))
             {
                 var c = GameUi.Clean(t.text);
-                if (string.IsNullOrWhiteSpace(c)) continue;
+                if (string.IsNullOrWhiteSpace(c) || InSeasonTimer(view, t)) continue; // the timer has its own line
                 parts.Add(c);
                 if (FindChild(t.transform, "TreatSymbol", activeOnly: true) != null) treats = true;
             }
@@ -151,6 +166,17 @@ namespace GuideCat.Screens
             var text = string.Join(" ", parts);
             text = char.ToUpper(text[0]) + text.Substring(1).ToLowerInvariant();
             return treats ? Loc.T("endgame.with_treats", new { text }) : text;
+        }
+
+        private static bool InSeasonTimer(EK.EndGameView view, TMPro.TMP_Text t)
+        {
+            foreach (var p in new[] { view.m_CurrentLeaderboardPositionView, view.m_CurrentHoFLeaderboardPositionView })
+            {
+                var timer = p != null ? p.m_SeasonTimer : null;
+                if (timer != null && ((timer.m_CurrentSeason != null && timer.m_CurrentSeason.Pointer == t.Pointer)
+                                      || (timer.m_SeasonEnd != null && timer.m_SeasonEnd.Pointer == t.Pointer))) return true;
+            }
+            return false;
         }
 
         // ---- the leaderboard phases, read from their fields (decompiled Init methods) ----
@@ -178,6 +204,14 @@ namespace GuideCat.Screens
             => t != null && t.isActiveAndEnabled ? NullIfBlank(GameUi.Clean(t.text)) : null;
 
         private static string NullIfBlank(string s) => string.IsNullOrWhiteSpace(s) ? null : s;
+
+        // The badge of the rank a line names ("Next, Silver rank: 30 Treats").
+        private static string RankArt(string line)
+        {
+            foreach (var rank in new[] { "Bronze", "Silver", "Gold", "Platinum", "Emerald", "Sapphire", "Ruby", "Diamond" })
+                if (line.Contains(Loc.T("endgame.rank_named", new { rank }))) return Localization.Art.Of("rank." + rank);
+            return null;
+        }
 
         // A rank's name from its badge sprite (IconBronzeLeaderboardLarge -> Bronze).
         private static string RankName(UnityEngine.UI.Image img)
@@ -255,8 +289,12 @@ namespace GuideCat.Screens
                 {
                     line += ", " + Loc.T("endgame.you_marker");
                     var arrow = v.m_RankChangeSymbol;
-                    if (arrow != null && arrow.isActiveAndEnabled)
-                        line += ", " + Loc.T(Close(arrow.color, v.m_RankedUpColor) ? "endgame.moved_up" : Close(arrow.color, v.m_RankedDownColor) ? "endgame.moved_down" : "endgame.moved");
+                    // Neither color: you stayed where you were, and no arrow is drawn.
+                    if (arrow != null && arrow.isActiveAndEnabled && arrow.color.a > 0.05f)
+                    {
+                        if (Close(arrow.color, v.m_RankedUpColor)) line += ", " + Loc.T("endgame.moved_up");
+                        else if (Close(arrow.color, v.m_RankedDownColor)) line += ", " + Loc.T("endgame.moved_down");
+                    }
                 }
                 lines.Add(line);
             }
@@ -265,8 +303,8 @@ namespace GuideCat.Screens
             {
                 var season = Text(timer.m_CurrentSeason);
                 var ends = Text(timer.m_SeasonEnd);
-                if (season != null) lines.Add(season);
-                if (ends != null) lines.Add(ends);
+                var both = season == null ? ends : ends == null ? season : season + " " + ends; // one sentence on screen
+                if (both != null) lines.Add(both);
             }
             return lines;
         }
@@ -341,10 +379,19 @@ namespace GuideCat.Screens
             return char.ToUpper(text[0]) + text.Substring(1).ToLowerInvariant();
         }
 
-        /// <summary>The podium, best first: "1st: Karen", "2nd: You".</summary>
-        private static List<(int, string)> Rankings(EK.EndGameView view)
+        // Who stands on a banner: their outfit, or what the explosion left of it.
+        private static string PodiumArt(Transform slot, bool alive)
         {
-            var result = new List<(int, string)>();
+            var avatar = slot != null ? slot.GetComponentInChildren<EK.UI.AvatarLoader>() : null;
+            var data = avatar != null ? avatar.m_CurrentAvatarData : null;
+            var outfit = data != null ? Localization.Art.Of("outfit." + data.UniqueId) : null;
+            return alive || outfit == null ? outfit : Localization.Art.Of("podium.exploded")?.Replace("{outfit}", outfit);
+        }
+
+        /// <summary>The podium, best first: "1st: Karen", "2nd: You".</summary>
+        private static List<(int, string, Transform)> Rankings(EK.EndGameView view)
+        {
+            var result = new List<(int, string, Transform)>();
             // Leaving a game shows only your banner, moved into the first place's slot: "Fifth" is then found
             // both there and as its own slot, so each banner is read once.
             var read = new HashSet<System.IntPtr>();
@@ -367,7 +414,7 @@ namespace GuideCat.Screens
                 if (string.IsNullOrEmpty(name)) continue;
                 bool me = FindChild(slot, "YouIndicator") is Transform y && y.gameObject.activeInHierarchy;
                 if (me) name = Loc.T("endgame.you", new { name });
-                result.Add((i, Loc.T("endgame.rank", new { rank, name })));
+                result.Add((i, Loc.T("endgame.rank", new { rank, name }), slot));
             }
             return result;
         }
