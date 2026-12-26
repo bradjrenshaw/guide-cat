@@ -73,11 +73,11 @@ namespace GuideCat.Screens
                 });
                 if (canStart && start == null) start = id;
             }
-            void BuyButton(OwnableStoreItem item, Func<string> what, UnityEngine.Component picture, bool all = false)
+            void BuyButton(OwnableStoreItem item, Func<string> what, Func<string> art)
             {
                 Selectable buy = item != null ? item.m_BuyButton : null;
                 if (buy == null || !buy.gameObject.activeInHierarchy) return;
-                b.AddItem(ControlIdOf(buy), ShopBuy.Vtable(buy, what, () => all ? Localization.Art.AllPictures(picture) : Localization.Art.Picture(picture)));
+                b.AddItem(ControlIdOf(buy), ShopBuy.Vtable(buy, what, art));
             }
 
             if (pass != null)
@@ -86,7 +86,7 @@ namespace GuideCat.Screens
                 b.PushContext(open ?? "", Loc.T("role.list"));
                 int n = 0;
                 foreach (var (line, item) in ShopView.PassLines(pass)) Line("shop:pass:" + n++, line, art: () => Localization.Art.AllPictures(item));
-                BuyButton(pass.m_Button, () => open, pass);
+                BuyButton(pass.m_Button, () => open, () => Localization.Art.Of("pic.VIPPassMemeProp"));
                 Selectable more = pass.m_LearnMoreButton;
                 if (more != null && more.isActiveAndEnabled) b.AddItem(ControlIdOf(more), Vtable(more, null));
                 b.PopContext();
@@ -130,7 +130,7 @@ namespace GuideCat.Screens
                          art: () => ShopView.PartPictures(ShopView.Shown(packs)));
                     void Part(EK.PackItemPartView part, string key)
                     {
-                        if (part != null) BuyButton(part.m_OwnableStoreItem, () => Loc.T(key), part);
+                        if (part != null) BuyButton(part.m_OwnableStoreItem, () => Loc.T(key), () => Localization.Art.Picture(part));
                     }
                     Part(shown.m_OutfitOneItem, "shop.part.outfit1");
                     Part(shown.m_OutfitTwoItem, "shop.part.outfit2");
@@ -138,7 +138,7 @@ namespace GuideCat.Screens
                     Part(shown.m_EmojiItem, "shop.part.emoji");
                     Part(shown.m_LocationItem, "shop.part.location");
                     if (shown.m_FullPackItem != null)
-                        BuyButton(shown.m_FullPackItem.m_OwnableStoreItem, () => ShopView.PackName(ShopView.Shown(packs)), shown.m_FullPackItem);
+                        BuyButton(shown.m_FullPackItem.m_OwnableStoreItem, () => ShopView.PackName(ShopView.Shown(packs)), () => Localization.Art.Picture(shown.m_FullPackItem));
                     b.PopContext();
                 }
             }
@@ -149,7 +149,7 @@ namespace GuideCat.Screens
                 b.PushContext(open ?? "", Loc.T("role.list"));
                 int n = 0;
                 foreach (var line in ShopView.BundleLines(bundles)) Line("shop:bundle:" + n++, line);
-                BuyButton(bundle.m_OwnableStoreItem, () => ShopText.Of(bundle.m_BundleName), bundle, all: true);
+                BuyButton(bundle.m_OwnableStoreItem, () => ShopText.Of(bundle.m_BundleName), () => Localization.Art.AllPictures(bundle));
                 b.PopContext();
             }
 

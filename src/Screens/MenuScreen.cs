@@ -154,6 +154,7 @@ namespace GuideCat.Screens
         {
             get
             {
+                if (_bubble) return Localization.Art.Of("screen.bubble." + _type.Substring(_type.LastIndexOf('.') + 1));
                 if (_menu == null) return null;
                 var name = "screen." + _menu.GetIl2CppType().Name;
                 var art = Localization.Art.Of(name);

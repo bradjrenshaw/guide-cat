@@ -36,6 +36,7 @@ namespace GuideCat.Localization
         // its icon, its info header) and those share one text.
         private static readonly (Regex Name, string Key)[] Pictures =
         {
+            (new Regex("^SmallImgAttackOfTheAttacks"), "deck.AttackofTheAttacks"), // the one spelled differently
             (new Regex("^(?:ImgGameType|ImgDeckInfo|DeckIcon|BigImg|SmallImg)([A-Za-z]+)"), "deck.$1"),
             (new Regex("^(?:Icon)?(Bronze|Silver|Gold|Platinum|Emerald|Sapphire|Ruby|Diamond)Leaderboard"), "rank.$1"),
             (new Regex("^([A-Za-z]+)_Pack_(?:Preview|Thumbnail)"), "shop.$1"),
@@ -58,13 +59,19 @@ namespace GuideCat.Localization
             return Of("pic." + name);
         }
 
-        /// <summary>The described pictures showing in this part of the screen, each once.</summary>
+        /// <summary>The described pictures showing in this part of the screen, left to right, each once.</summary>
         public static List<string> PicturesIn(Component root, System.Func<Image, bool> where = null)
         {
             var texts = new List<string>();
             if (root == null) return texts;
-            foreach (var img in root.GetComponentsInChildren<Image>())
+            var images = new List<Image>(root.GetComponentsInChildren<Image>());
+            var x = images.ConvertAll(i => i.transform.position.x);
+            var order = new List<int>();
+            for (int i = 0; i < images.Count; i++) order.Add(i);
+            order.Sort((a, b) => x[a] != x[b] ? x[a].CompareTo(x[b]) : a.CompareTo(b));
+            foreach (var i in order)
             {
+                var img = images[i];
                 if (!img.isActiveAndEnabled || img.sprite == null || (where != null && !where(img))) continue;
                 var text = Sprite(img.sprite.name);
                 if (text != null && !texts.Contains(text)) texts.Add(text);

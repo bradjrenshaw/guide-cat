@@ -97,13 +97,14 @@ namespace GuideCat.Screens
                 }
             }
 
-            // Quit and Continue, side by side as on screen (neither is there yet while the screen opens).
+            // Side by side as on screen (none is there yet while the screen opens). The last page of a finished game
+            // has Main Menu, Rematch or New game where Continue was.
             var buttons = new List<(string name, string fallback, UnityEngine.UI.Selectable sel)>();
-            foreach (var (bn, bf) in new[] { ("QuitButton", "endgame.quit"), ("ContinueButton", "endgame.continue") })
+            foreach (var (bn, bf) in new[] { ("QuitButton", "endgame.quit"), ("RematchButton", "endgame.continue"), ("NewGameBtn", "endgame.continue"), ("ContinueButton", "endgame.continue"), ("MainMenuButton", "endgame.continue") })
             {
                 var t = FindChild(view.transform, bn, activeOnly: true);
                 var s = t != null ? t.GetComponent<UnityEngine.UI.Selectable>() : null;
-                if (s != null) buttons.Add((bn, bf, s));
+                if (s != null && !(bn == "MainMenuButton" && buttons.Exists(x => x.name == "ContinueButton"))) buttons.Add((bn, bf, s));
             }
             if (buttons.Count == 0) return;
             b.StartRow();
@@ -111,9 +112,12 @@ namespace GuideCat.Screens
             {
                 var key = fallback;
                 bool isContinue = name == "ContinueButton";
-                b.AddItem(ControlId.Structural(name), new NodeVtable
+                // Main Menu takes Continue's place on the last page: one position, so focus stays there and says
+                // the new name, rather than falling back to Quit.
+                bool forward = isContinue || name == "MainMenuButton";
+                b.AddItem(ControlId.Structural(forward ? "forward" : name), new NodeVtable
                 {
-                    Announcements = new[] { new NodeAnnouncement(() => GameUi.Label(sel) ?? Loc.T(key), kind: AnnouncementKinds.Label) },
+                    Announcements = new[] { new NodeAnnouncement(() => GameUi.Label(sel) ?? Loc.T(key), live: forward, kind: AnnouncementKinds.Label) },
                     ControlType = ControlTypes.Button,
                     OnActivate = () => { if (isContinue) Continue(sel); else GameUi.Submit(sel); },
                 });
