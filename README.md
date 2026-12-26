@@ -152,9 +152,9 @@ typing.
 Guide Cat follows the language the game is set to: English, German, French, Italian or Spanish.
 The game's own text (card names, rules, menus) is the game's translation. Guide Cat's own wording in
 German, French, Italian and Spanish was machine translated and has not been checked by fluent
-speakers yet, so corrections are very welcome: each language is one file,
-`assets/locale/<language>/ui.json`, and `python tools/check_locales.py` checks a changed file against
-the English one.
+speakers yet, so corrections are very welcome. Each language has two files in
+`assets/locale/<language>`: `ui.json` for what the mod says, and `art.json` for the descriptions of
+the pictures. `python tools/check_locales.py` checks changed files against the English ones.
 
 ## The shop
 

@@ -1,4 +1,6 @@
 #if DEBUG
+using System;
+using System.Runtime.InteropServices;
 using UnityEngine;
 
 namespace GuideCat.DevTools
@@ -17,9 +19,21 @@ namespace GuideCat.DevTools
         private static bool _quiet;
         private static float _volume = 1f;
 
+        // Asked of Windows: Application.isFocused stays true when the game starts up behind another window (it never
+        // had the focus to lose), and the whole game then plays out loud.
+        private static bool InFront()
+        {
+            GetWindowThreadProcessId(GetForegroundWindow(), out uint pid);
+            return pid == GetCurrentProcessId();
+        }
+
+        [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+        [DllImport("kernel32.dll")] private static extern uint GetCurrentProcessId();
+
         public static void Tick()
         {
-            bool want = Enabled && !Application.isFocused;
+            bool want = Enabled && !InFront();
             if (want == _quiet)
             {
                 // Something (a scene load, the game's settings) may set the volume back while we're quiet.
