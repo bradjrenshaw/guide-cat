@@ -1285,6 +1285,8 @@ namespace GuideCat.Screens
             ControlId start = null;
             void Tabs(string key, string label, params EK.UI.MGSTab[] tabs)
             {
+                // While the screen fades in or out its tabs may not be there: an empty row is an error.
+                if (!System.Array.Exists(tabs, TabShows)) return;
                 b.BeginStop(key);
                 b.PushContext(label, Loc.T("role.row"));
                 b.StartRow();
@@ -1359,6 +1361,12 @@ namespace GuideCat.Screens
             return true;
         }
 
+        private static bool TabShows(EK.UI.MGSTab tab)
+        {
+            var sel = tab != null ? tab.GetComponent<Selectable>() : null;
+            return sel != null && sel.gameObject.activeInHierarchy;
+        }
+
         // Statistics: one item per stat. The first ones have a column each for With Others / With Yourself
         // ("Highest Rank: With Others, Bronze; With Yourself, Bronze"); the rest one value ("Total Nopes
         // Used: 4"). All of them, including those scrolled out of view.
@@ -1378,16 +1386,17 @@ namespace GuideCat.Screens
                 else if (t.gameObject.name == "Singleplayer") single = GameUi.Clean(t.text);
             }
 
-            b.BeginStop("pages");
-            b.PushContext(Loc.T("leaderboard.pages"), Loc.T("role.row"));
-            b.StartRow();
-            foreach (var tab in new[] { lb.m_TabLeaderboard, lb.m_TabHallOfFame, lb.m_TabStatistics })
+            var pages = new[] { lb.m_TabLeaderboard, lb.m_TabHallOfFame, lb.m_TabStatistics };
+            if (System.Array.Exists(pages, TabShows))
             {
-                var sel = tab != null ? tab.GetComponent<Selectable>() : null;
-                if (sel != null && sel.gameObject.activeInHierarchy) b.AddItem(ControlIdOf(sel), Vtable(sel, null));
+                b.BeginStop("pages");
+                b.PushContext(Loc.T("leaderboard.pages"), Loc.T("role.row"));
+                b.StartRow();
+                foreach (var tab in pages)
+                    if (TabShows(tab)) { var sel = tab.GetComponent<Selectable>(); b.AddItem(ControlIdOf(sel), Vtable(sel, null)); }
+                b.EndRow();
+                b.PopContext();
             }
-            b.EndRow();
-            b.PopContext();
 
             b.BeginStop("stats");
             b.PushContext(Loc.T("leaderboard.stats"), Loc.T("role.list"));
