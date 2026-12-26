@@ -224,7 +224,6 @@
   "prompt.draw_bottom_action": "Robar la carta de abajo",
   "prompt.bury": "Enterrar: devuelve {card} al montón de robo",
   "prompt.the_card": "la carta",
-  "mainmenu.quit": "Salir del juego",
   "label.learn_more_about": "Más información: {item}",
   "value.not_set": "sin definir",
   "edit.start": "Editando {name}",

@@ -217,7 +217,6 @@
   "prompt.draw_bottom_action": "Draw the bottom card",
   "prompt.bury": "Bury: put the {card} back into the draw pile",
   "prompt.the_card": "card",
-  "mainmenu.quit": "Quit game",
   "label.learn_more_about": "Learn more: {item}",
   "value.not_set": "not set",
   "edit.start": "Editing {name}",

@@ -224,7 +224,6 @@
   "prompt.draw_bottom_action": "Die unterste Karte ziehen",
   "prompt.bury": "Vergraben: Lege {card} zurück in den Nachziehstapel",
   "prompt.the_card": "die Karte",
-  "mainmenu.quit": "Spiel beenden",
   "label.learn_more_about": "Mehr erfahren: {item}",
   "value.not_set": "nicht festgelegt",
   "edit.start": "{name} wird bearbeitet",

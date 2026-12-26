@@ -224,7 +224,6 @@
   "prompt.draw_bottom_action": "Piocher la carte du dessous",
   "prompt.bury": "Enfouissement : remettez {card} dans la pioche",
   "prompt.the_card": "la carte",
-  "mainmenu.quit": "Quitter le jeu",
   "label.learn_more_about": "En savoir plus : {item}",
   "value.not_set": "non défini",
   "edit.start": "Modification de {name}",

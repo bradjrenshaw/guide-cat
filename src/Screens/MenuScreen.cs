@@ -206,6 +206,7 @@ namespace GuideCat.Screens
             TrackChat();
             AutoEditChat();
             TrackDropdown();
+            HoldCard();
             if (_announced || !Ready()) return;
             _announced = true;
             try
@@ -300,6 +301,7 @@ namespace GuideCat.Screens
             if (_bubble && BuildHub(b, root)) return;
             if (menu != null && BuildLeaderboards(b, menu)) return;
             if (menu != null && BuildSeasonEnd(b, menu)) return;
+            if (menu != null && BuildMainMenu(b, menu)) return;
             if (menu != null && BuildShop(b, menu)) return;
             if (menu != null && BuildShopLearnMore(b, menu)) return;
             if (_bubble && BuildRequestPopup(b, root)) return;

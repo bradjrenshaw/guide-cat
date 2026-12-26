@@ -73,7 +73,6 @@ namespace GuideCat.Screens
             new DeckInfoAdapter(),
             new LobbyAdapter(),
             new TitleScreenAdapter(),
-            new MainMenuAdapter(),
             new GameModeSelectAdapter(),
             new InviteSelectTypeAdapter(),
             new InviteFriendsAdapter(),

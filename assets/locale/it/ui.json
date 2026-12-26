@@ -224,7 +224,6 @@
   "prompt.draw_bottom_action": "Pesca la carta in fondo",
   "prompt.bury": "Seppellisci: rimetti {card} nel mazzo di pesca",
   "prompt.the_card": "la carta",
-  "mainmenu.quit": "Esci dal gioco",
   "label.learn_more_about": "Per saperne di più: {item}",
   "value.not_set": "non impostato",
   "edit.start": "Modifica di {name}",
