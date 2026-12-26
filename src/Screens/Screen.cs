@@ -16,9 +16,9 @@ namespace GuideCat.Screens
     /// </summary>
     public abstract class Screen
     {
-        /// <summary>Whether Tab wraps from the last stop back to the first (set by screens that are
-        /// closed loops, e.g. the formation window).</summary>
-        public bool Wrap { get; set; }
+        /// <summary>Whether Tab wraps from the last stop back to the first, and Shift+Tab the other way:
+        /// every screen, unless it says otherwise.</summary>
+        public bool Wrap { get; set; } = true;
 
         /// <summary>Screen-level actions (Back/Escape handlers and the like), dispatched by id.</summary>
         public virtual IEnumerable<ElementAction> GetActions() { yield break; }
