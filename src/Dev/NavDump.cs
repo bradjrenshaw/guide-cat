@@ -33,6 +33,7 @@ namespace GuideCat.DevTools
                 sb.Append(isFocus ? "> " : "  ")
                   .Append('[').Append(n.StopKey).Append("] ")
                   .Append(GraphAnnouncer.LeafText(n));
+                if (n.RowCount > 1 && n.PositionCount > 1) sb.Append(" (in row: ").Append(n.RowIndex).Append(" of ").Append(n.RowCount).Append(')');
                 if (n.Transitions.TryGetValue(GraphDir.Right, out var r)) sb.Append("  ->").Append(render.NodeAt(r.Destination) != null ? GraphAnnouncer.FirstPartText(render.NodeAt(r.Destination)) : "?");
                 sb.Append('\n');
             }

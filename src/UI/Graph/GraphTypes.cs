@@ -44,6 +44,10 @@ namespace GuideCat.UI.Graph
         /// <summary>Watch this part while the node is focused and speak it when its value changes.</summary>
         public bool Live;
 
+        /// <summary>For a live part: what to watch and speak when it changes, when that's more than what
+        /// landing on the control says (a page selector adds which page it is now on). Null = Text.</summary>
+        public Func<string> ChangeText;
+
         /// <summary>The part's kind (<see cref="AnnouncementKinds"/>), or null for a custom one-off part.
         /// Kinds drive the control type's speak order, let a node's part override the type's common part
         /// of the same kind, and key the user's per-kind announcement settings.</summary>
@@ -163,15 +167,21 @@ namespace GuideCat.UI.Graph
         /// (the adapter's composed element messages do), so the announcer doesn't append it again.</summary>
         public bool SpeaksOwnExpansion;
 
-        /// <summary>Set when this node's announcements already include its list position (the adapter's
-        /// composed element messages do), so the announcer doesn't append the auto-stamped one.</summary>
-        public bool SpeaksOwnPosition;
-
         /// <summary>The node's LOGICAL COLUMN in a tabular row (0 = the row's primary), or -1 when not
         /// tabular. Stamped by GraphSheet; the engine uses it to PRESERVE the column when focus jumps
         /// non-directionally — the reconcile fallback after a row vanishes, and type-ahead landings —
         /// by sliding along the destination row's Left/Right edges to the same column.</summary>
         public int Column = -1;
+    }
+
+    /// <summary>Which of a node's positions a readout speaks: the one along the direction just moved.</summary>
+    public enum PositionAxis
+    {
+        /// <summary>No direction (Tab, a screen opening, a search hit): the place in the list, or in the row
+        /// when the row is all there is (a tab strip).</summary>
+        Auto,
+        Vertical,
+        Horizontal,
     }
 
     /// <summary>A directed edge to another node, with an optional spoken transition line (a "lane
@@ -225,11 +235,16 @@ namespace GuideCat.UI.Graph
         /// regions in first-appearance order.</summary>
         public object RegionKey;
 
-        /// <summary>Auto-stamped sibling position (1-based) and count, from the builder: menu-mode nodes
-        /// grouped by (parent, stop) — "3 of 10" among the siblings arrows actually reach. 0 = none
-        /// (single sibling, raw/grid nodes, or a multi-item row member positioned within its row).</summary>
+        /// <summary>Auto-stamped VERTICAL position (1-based) and count, from the builder: the place of the
+        /// node's row among the entries of its list ("3 of 10"), a row of several controls being one entry.
+        /// Count under 2 = nothing to say (a lone entry, raw/grid nodes).</summary>
         public int PositionIndex;
         public int PositionCount;
+
+        /// <summary>Auto-stamped HORIZONTAL position: the node's place in its own row. Count under 2 = it
+        /// has the row to itself.</summary>
+        public int RowIndex;
+        public int RowCount;
 
         /// <summary>On a parent (context/group) node: its direct children get NO auto position — for
         /// log-like streams where "37 of 200" is noise (the old FlowSheet's AnnouncePosition=false).</summary>

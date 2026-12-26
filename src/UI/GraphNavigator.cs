@@ -294,7 +294,7 @@ namespace GuideCat.UI
                     continue;
                 }
                 string v = null;
-                try { v = anns[i].Text?.Invoke(); } catch { }
+                try { v = (anns[i].ChangeText ?? anns[i].Text)?.Invoke(); } catch { }
                 if (baseline) { _liveValues.Add(v); continue; }
                 if (!string.Equals(_liveValues[i], v))
                 {
@@ -415,7 +415,11 @@ namespace GuideCat.UI
 
             // Edge-wired movement first (rows/grids/flattened tree rows all ride edges).
             var move = _graph.Move(ToDir(dir));
-            if (move.Moved) { AnnounceMove(move); return true; }
+            if (move.Moved)
+            {
+                AnnounceMove(move, dir == NavDirection.Left || dir == NavDirection.Right ? PositionAxis.Horizontal : PositionAxis.Vertical);
+                return true;
+            }
 
             // At an edge. Left/Right get tree semantics: expand/collapse a group, descend into an
             // expanded one, ascend from a child — generic engine operations over Parent/Expandable.
@@ -433,7 +437,7 @@ namespace GuideCat.UI
                         return true;
                     case KeyGraph.TreeMove.Descended:
                     case KeyGraph.TreeMove.Ascended:
-                        AnnounceMove(tr.Move);
+                        AnnounceMove(tr.Move, PositionAxis.Vertical); // a tree level is a vertical list
                         return true;
                     case KeyGraph.TreeMove.Leaf:
                         return true; // inside a tree; nothing that way — consume
@@ -533,13 +537,13 @@ namespace GuideCat.UI
             if (KeyGraph.InTree(focusNode))
             {
                 var sib = _graph.MoveToSiblingEdge(first);
-                if (sib.Moved) AnnounceMove(sib);
+                if (sib.Moved) AnnounceMove(sib, PositionAxis.Vertical);
                 return true;
             }
 
             // First/last along the vertical axis of the current structure.
             var move = _graph.MoveToEdge(first ? GraphDir.Up : GraphDir.Down);
-            if (move.Moved) AnnounceMove(move);
+            if (move.Moved) AnnounceMove(move, PositionAxis.Vertical);
             return true;
         }
 
@@ -547,17 +551,17 @@ namespace GuideCat.UI
         {
             var result = _graph.MoveRegion(dir);
             if (!result.Moved) return true; // no region that way → consume
-            AnnounceMove(result, regionEntry: true);
+            AnnounceMove(result, PositionAxis.Vertical, regionEntry: true);
             return true;
         }
 
 
-        private void AnnounceMove(MoveResult result, bool regionEntry = false)
+        private void AnnounceMove(MoveResult result, PositionAxis axis, bool regionEntry = false)
         {
             var node = result.To;
             if (node == null) return;
             PlayHover(node);
-            Speak(ComposeMove(result.From, node, entry: false, transitionLabel: result.TransitionLabel, regionEntry: regionEntry), interrupt: true);
+            Speak(ComposeMove(result.From, node, entry: false, transitionLabel: result.TransitionLabel, regionEntry: regionEntry, axis: axis), interrupt: true);
             _lastSpokenKey = node.Id;
             _lastSpokenNode = node;
         }
@@ -596,9 +600,10 @@ namespace GuideCat.UI
 
         // ---- composition (GraphAnnouncer for lists/trees; ported sheet/table framing for grids) ----
 
-        private string ComposeMove(GraphNode from, GraphNode to, bool entry, string transitionLabel = null, bool regionEntry = false)
+        private string ComposeMove(GraphNode from, GraphNode to, bool entry, string transitionLabel = null, bool regionEntry = false,
+            PositionAxis axis = PositionAxis.Auto)
         {
-            return GraphAnnouncer.Compose(entry ? null : from, to, transitionLabel);
+            return GraphAnnouncer.Compose(entry ? null : from, to, transitionLabel, axis);
         }
 
 

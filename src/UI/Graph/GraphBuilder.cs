@@ -360,42 +360,55 @@ namespace GuideCat.UI.Graph
             }
         }
 
-        // Auto-stamp "n of m" positions the way the old containers did: a multi-item row's members are
-        // positioned within their ROW (a bar); single-item-row nodes among the siblings sharing their
-        // (parent, stop) — the vertical list/tree level arrows actually traverse. Raw/grid nodes get
-        // none. Announced only when m > 1 (a lone button reads no position).
+        // Auto-stamp both "n of m" positions; the announcer speaks the one along the direction moved.
+        // Horizontal: a node's place in its row. Vertical: its row's place among the entries of its list,
+        // the (parent, stop) level. An entry is a row, or a nested context ("Page", with lines of its own);
+        // a context holding a single row (a lobby seat, "Bill (AI), row") is that row's entry in the list
+        // around it. Raw/grid nodes get none.
         private void StampPositions()
         {
-            var groups = new Dictionary<object, List<GraphNode>>();
-            var keys = new List<object>();
+            var levels = new Dictionary<(GraphNode, object), List<object>>();
+            List<object> Level(GraphNode parent, object stop)
+            {
+                if (!levels.TryGetValue((parent, stop), out var list)) levels[(parent, stop)] = list = new List<object>();
+                return list;
+            }
+
             foreach (var row in _rows)
             {
-                if (row.Items.Count > 1)
+                object entry = row;
+                var parent = row.Items[0].Parent;
+                while (true)
                 {
-                    Stamp(row.Items);
-                    continue;
+                    var level = Level(parent, row.StopKey);
+                    if (!level.Contains(entry)) level.Add(entry);
+                    if (parent == null || parent.Focusable) break; // screen level, or a tree header's children
+                    entry = parent;
+                    parent = parent.Parent;
                 }
-                var node = row.Items[0];
-                if (node.Parent != null && node.Parent.SuppressChildPositions) continue;
-                var key = new KeyValuePair<GraphNode, object>(node.Parent, node.StopKey);
-                if (!groups.TryGetValue(key, out var list))
-                {
-                    list = new List<GraphNode>();
-                    groups.Add(key, list);
-                    keys.Add(key);
-                }
-                list.Add(node);
             }
-            foreach (var key in keys) Stamp(groups[key]);
-        }
 
-        private static void Stamp(List<GraphNode> siblings)
-        {
-            if (siblings.Count < 2) return;
-            for (int i = 0; i < siblings.Count; i++)
+            foreach (var row in _rows)
             {
-                siblings[i].PositionIndex = i + 1;
-                siblings[i].PositionCount = siblings.Count;
+                object entry = row;
+                var parent = row.Items[0].Parent;
+                bool silent = parent != null && parent.SuppressChildPositions;
+                while (parent != null && !parent.Focusable && Level(parent, row.StopKey).Count == 1)
+                {
+                    entry = parent;
+                    parent = parent.Parent;
+                    silent |= parent != null && parent.SuppressChildPositions;
+                }
+                var siblings = Level(parent, row.StopKey);
+                for (int i = 0; i < row.Items.Count; i++)
+                {
+                    var node = row.Items[i];
+                    node.RowIndex = i + 1;
+                    node.RowCount = row.Items.Count;
+                    if (silent) continue;
+                    node.PositionIndex = siblings.IndexOf(entry) + 1;
+                    node.PositionCount = siblings.Count;
+                }
             }
         }
 

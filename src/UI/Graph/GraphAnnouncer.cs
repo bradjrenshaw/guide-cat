@@ -19,7 +19,8 @@ namespace GuideCat.UI.Graph
         /// <summary>The line for landing on <paramref name="to"/> having come from <paramref name="from"/>
         /// (null = from nothing: the full path reads). <paramref name="transitionLabel"/> is the crossed
         /// edge's spoken line, when it had one. Null when there is nothing to say.</summary>
-        public static string Compose(GraphNode from, GraphNode to, string transitionLabel = null)
+        public static string Compose(GraphNode from, GraphNode to, string transitionLabel = null,
+            PositionAxis axis = PositionAxis.Auto)
         {
             if (to == null) return null;
 
@@ -37,14 +38,14 @@ namespace GuideCat.UI.Graph
             if (i >= toPath.Count)
             {
                 // Ascended (or same node): announce just the now-innermost focus.
-                var text = LeafText(to);
+                var text = LeafText(to, axis);
                 if (!string.IsNullOrEmpty(text)) parts.Add(text);
             }
             else
             {
                 for (int j = i; j < toPath.Count; j++)
                 {
-                    var text = LeafText(toPath[j]);
+                    var text = LeafText(toPath[j], axis);
                     if (string.IsNullOrEmpty(text)) continue;
                     // Dedupe: a level whose label just duplicates the next level down (or the control
                     // itself — "a 'Game difficulty' section wrapping the 'Game difficulty' control").
@@ -148,7 +149,7 @@ namespace GuideCat.UI.Graph
         /// <summary>A node's own readout: its effective announcement parts, resolved live, non-empty ones
         /// joined — plus, for an expandable group, its expanded/collapsed state word. The first part is
         /// the control's label, so path dedupe's prefix check applies.</summary>
-        public static string LeafText(GraphNode node)
+        public static string LeafText(GraphNode node, PositionAxis axis = PositionAxis.Auto)
         {
             var anns = EffectiveAnnouncements(node);
             var sb = new StringBuilder();
@@ -170,13 +171,14 @@ namespace GuideCat.UI.Graph
                 }
             }
 
-            // The auto-stamped sibling position, unless the node carries its own (an explicit
-            // position-kind part, or the adapter's composed message). Honors the user's per-kind setting.
-            if (node != null && node.PositionCount > 1 && PositionText != null
-                && !node.Vtable.SpeaksOwnPosition && !HasKind(node.Vtable.Announcements, AnnouncementKinds.Position)
+            // The auto-stamped position along the axis moved, unless the node carries its own (an explicit
+            // position-kind part). Honors the user's per-kind setting.
+            if (node != null && PositionText != null && !HasKind(node.Vtable.Announcements, AnnouncementKinds.Position)
                 && (PartFilter == null || PartFilter(node.Vtable.ControlType, AutoPositionProbe)))
             {
-                var pos = PositionText(node.PositionIndex, node.PositionCount);
+                bool row = axis == PositionAxis.Horizontal || (axis == PositionAxis.Auto && node.PositionCount < 2);
+                int count = row ? node.RowCount : node.PositionCount;
+                var pos = count > 1 ? PositionText(row ? node.RowIndex : node.PositionIndex, count) : null;
                 if (!string.IsNullOrEmpty(pos))
                 {
                     if (sb.Length > 0) sb.Append(", ");

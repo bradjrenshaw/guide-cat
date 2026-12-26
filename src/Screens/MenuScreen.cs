@@ -770,15 +770,19 @@ namespace GuideCat.Screens
                 {
                     new NodeAnnouncement(() => GameUi.SelectorTitle(sel) ?? Loc.T("value.unlabelled"), kind: AnnouncementKinds.Label),
                     new NodeAnnouncement(value, live: true, kind: AnnouncementKinds.Value),
-                    new NodeAnnouncement(() => GameUi.SelectorPosition(sel), live: true, kind: AnnouncementKinds.Position),
                 },
                 ControlType = ControlTypes.Selector,
-                SpeaksOwnPosition = true,
                 HoverSound = () => { GameUi.EnsureVisible(prev.gameObject); GameUi.Select(prev); },
                 SearchText = () => GameUi.SelectorTitle(sel),
                 // Left/right press the game's own arrows (through the submit path, like a controller).
                 OnAdjust = (sign, large) => GameUi.Submit(sign < 0 ? sel.buttonSelectPrevious : sel.buttonSelectNext),
-                StateText = value,
+                // Changing it, the position is the value's ("Italian, 4 of 5"); landing on it, its place in the list.
+                StateText = () =>
+                {
+                    var v = value();
+                    var pos = GameUi.SelectorPosition(sel);
+                    return pos == null ? v : (v == null ? pos : v + ", " + pos);
+                },
             };
         }
 
@@ -808,7 +812,7 @@ namespace GuideCat.Screens
                 int count = paging.m_Pages != null ? paging.m_Pages.Count : 0;
                 return count > 1 ? Loc.T("nav.position", new { index = paging.CurrentPageIndex + 1, count }) : null;
             };
-            // One live part (page + position) and no StateText: the game updates the section heading a frame
+            // Turning the page speaks one live line (page + position) and there is no StateText: the game updates the section heading a frame
             // after the arrow is pressed, so a synchronous readout would name the old section. The live watch
             // speaks the settled value once instead.
             Func<string> both = () =>
@@ -822,10 +826,9 @@ namespace GuideCat.Screens
                 Announcements = new[]
                 {
                     new NodeAnnouncement(() => Loc.T("label.pages"), kind: AnnouncementKinds.Label),
-                    new NodeAnnouncement(both, live: true, kind: AnnouncementKinds.Value),
+                    new NodeAnnouncement(value, live: true, kind: AnnouncementKinds.Value) { ChangeText = both },
                 },
                 ControlType = ControlTypes.Selector,
-                SpeaksOwnPosition = true,
                 HoverSound = () => GameUi.Select(anchor),
                 // The game's own arrows (hidden at the ends, where there's nothing to press).
                 OnAdjust = (sign, large) =>
