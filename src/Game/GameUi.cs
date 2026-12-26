@@ -152,7 +152,7 @@ namespace GuideCat.Game
         }
 
         // "EditAvatarButton" -> "Edit avatar": words of the object name minus UI filler words.
-        private static readonly HashSet<string> NameFiller = new HashSet<string> { "button", "btn", "img", "icon", "clone", "tmp", "ui" };
+        private static readonly HashSet<string> NameFiller = new HashSet<string> { "button", "btn", "img", "icon", "clone", "tmp", "ui", "popup" };
         private static string HumanizeName(string objectName)
         {
             var spaced = System.Text.RegularExpressions.Regex.Replace(objectName, "(?<=[a-z0-9])(?=[A-Z])|[_\\-()]+", " ");

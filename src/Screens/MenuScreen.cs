@@ -389,6 +389,12 @@ namespace GuideCat.Screens
                 if (outer != null) context[c.Pointer] = outer;
             }
 
+            // Settings (main menu and in game): the tab row is the first stop and Close the last, as in the
+            // shop. Close leaves the list before focus is placed, so reopening never lands on it.
+            bool settings = menu != null && menu.TryCast<MenuSettings>() != null;
+            Selectable settingsClose = settings ? controls.Find(c => GameUi.IsCloseOrBack(c)) : null;
+            if (settingsClose != null) controls.RemoveAll(c => c.Pointer == settingsClose.Pointer);
+
             // Land where the game's own controller navigation starts on this menu (asked once per
             // showing, in OnUpdate; some menus throw from it, which just means "no preference").
             var adapterStart = adapter?.Start(menu, controls);
@@ -398,6 +404,12 @@ namespace GuideCat.Screens
                 foreach (var c in controls) if (ControlIdOf(c).Equals(_lastFocused)) { resume = c; break; }
             if (adapterStart != null) b.SetStart(ControlId.Referenced(adapterStart, IdOf(adapterStart)));
             else if (resume != null) b.SetStart(ControlIdOf(resume));
+            else if (settings)
+            {
+                // The game's own default here is Close on one showing and a slider on the next.
+                var tab = controls.Find(c => GameUi.IsSelectedTab(c));
+                if (tab != null) b.SetStart(ControlIdOf(tab));
+            }
             else if (_defaultStart != IntPtr.Zero)
             {
                 foreach (var c in controls)
@@ -411,6 +423,21 @@ namespace GuideCat.Screens
             }
 
             float band = UnityEngine.Screen.height * 0.03f;
+            if (settings)
+            {
+                var tabs = controls.FindAll(c => GameUi.Kind(c) == ControlKind.Tab);
+                tabs.Sort((p, q) => rects[p.Pointer].center.x.CompareTo(rects[q.Pointer].center.x));
+                controls.RemoveAll(c => GameUi.Kind(c) == ControlKind.Tab);
+                if (tabs.Count > 0)
+                {
+                    b.BeginStop("tabs");
+                    b.PushContext(Loc.T("shop.tabs"), Loc.T("role.row"));
+                    b.StartRow();
+                    foreach (var t in tabs) b.AddItem(ControlIdOf(t), Vtable(t, null));
+                    b.EndRow();
+                    b.PopContext();
+                }
+            }
             b.BeginStop("controls");
             var layoutRows = new List<List<Selectable>>(GameUi.HierarchyRows(GameUi.LayoutOrder(root.transform, controls, s => s.transform), s => rects[s.Pointer], s => s.transform, band));
             bool vertical = false;
@@ -581,6 +608,11 @@ namespace GuideCat.Screens
             }
 
             if (!_bubble) EmitTexts(sameStop: false);
+            if (settingsClose != null)
+            {
+                b.BeginStop("close");
+                b.AddItem(ControlIdOf(settingsClose), Vtable(settingsClose, null));
+            }
         }
 
         // One layout row of controls (a row node when it holds several, or always for a named row).
