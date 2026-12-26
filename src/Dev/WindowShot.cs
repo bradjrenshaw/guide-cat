@@ -56,6 +56,21 @@ namespace GuideCat.DevTools
             return found;
         }
 
+        [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr h);
+        [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr h, int cmd);
+
+        /// <summary>A minimized window draws nothing: bring it up behind the others, without taking focus.
+        /// True when it was minimized (put it back with <see cref="Minimize"/>).</summary>
+        public static bool RestoreQuietly()
+        {
+            IntPtr h = GameWindow();
+            if (h == IntPtr.Zero || !IsIconic(h)) return false;
+            ShowWindow(h, 4); // SW_SHOWNOACTIVATE
+            return true;
+        }
+
+        public static void Minimize() => ShowWindow(GameWindow(), 7); // SW_SHOWMINNOACTIVE
+
         public static string Capture(int maxWidth = 1600)
         {
             IntPtr hwnd = GameWindow();

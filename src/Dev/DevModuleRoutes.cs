@@ -26,7 +26,7 @@ namespace GuideCat.DevTools
     /// </summary>
     internal static class DevModuleRoutes
     {
-        private static readonly string[] Routes = { "/ui", "/nav", "/shot", "/input", "/activate", "/wait", "/methodmap", "/actions", "/actions/clear", "/say", "/assets", "/quiet" };
+        private static readonly string[] Routes = { "/ui", "/nav", "/shot", "/input", "/activate", "/describe", "/wait", "/methodmap", "/actions", "/actions/clear", "/say", "/assets", "/quiet" };
 
         public static void Register()
         {
@@ -38,7 +38,17 @@ namespace GuideCat.DevTools
 
             s.RegisterRoute("/ui", (method, body, query) => s.OnMain(() => UiDump.Dump(query.Contains("all=1"))));
             s.RegisterRoute("/nav", (method, body, query) => s.OnMain(NavDump.Dump));
-            s.RegisterRoute("/shot", (method, body, query) => s.OnMain(() => WindowShot.Capture()));
+            // GET /shot?w=4000 (widest picture wanted). A minimized game is shown for the picture, then put back.
+            s.RegisterRoute("/shot", (method, body, query) =>
+            {
+                int width = 1600;
+                foreach (string kv in query.Split('&'))
+                    if (kv.StartsWith("w=")) int.TryParse(kv.Substring(2), out width);
+                bool restored = s.OnMain(() => WindowShot.RestoreQuietly() ? "1" : "") == "1";
+                if (restored) System.Threading.Thread.Sleep(600); // a few drawn frames
+                try { return s.OnMain(() => WindowShot.Capture(width)); }
+                finally { if (restored) s.OnMain(() => { WindowShot.Minimize(); return ""; }); }
+            });
             s.RegisterRoute("/input", (method, body, query) => s.OnMain(() => RunInput(body)));
             // POST /activate?screen=Lobby&stop=prompt&nth=2  body: the control's label ("*" = first).
             // Activates a control of the CURRENT mod screen by name, as Enter on it would; refuses when the
@@ -60,6 +70,10 @@ namespace GuideCat.DevTools
                 if (nav == null) return "[no navigator]\n";
                 return nav.ActivateByLabel((body ?? "").Trim(), stop, nth) + " @ " + key + "\n";
             }));
+            // Every control on the current mod screen with its picture's description (semicolon's text), after
+            // the screen's own (Shift+semicolon's): checks a whole screen without a key press per control.
+            s.RegisterRoute("/describe", (method, body, query) => s.OnMain(() =>
+                (UI.Navigation.Active as UI.GraphNavigator)?.DescribeAll() ?? "[no navigator]\n"));
             s.RegisterRoute("/actions", (method, body, query) =>
             {
                 long since = 0;

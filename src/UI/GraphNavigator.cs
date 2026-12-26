@@ -144,6 +144,18 @@ namespace GuideCat.UI
             VtableActivate();
             return "activated: " + text + (matches.Count > 1 ? " (match " + nth + " of " + matches.Count + ")" : "");
         }
+
+        /// <summary>Dev driver: the screen's description, then each control's ("-" = none).</summary>
+        internal string DescribeAll()
+        {
+            if (_graph == null || !_graph.Rerender()) return "[no render]\n";
+            var sb = new System.Text.StringBuilder();
+            sb.Append(Screen?.Key).Append(" => ").Append(Screen?.Description ?? "-").Append('\n');
+            foreach (var n in _graph.Current.Order)
+                sb.Append('[').Append(n.StopKey).Append("] ").Append(GraphAnnouncer.FirstPartText(n))
+                  .Append(" => ").Append(n.Vtable?.Description?.Invoke() ?? "-").Append('\n');
+            return sb.ToString();
+        }
         internal ControlId FocusedNodeId => _graph?.CurrentNode?.Id;
 
         // Screens declare fresh from live game state on every render (immediate mode).
