@@ -424,6 +424,7 @@ namespace GuideCat.Screens
 
             float band = UnityEngine.Screen.height * 0.03f;
             string settingsPage = null; // the open tab's name, which labels its list of settings
+            var legal = new List<Selectable>(); // Terms of Use and Privacy Policy (General, from the main menu)
             if (settings)
             {
                 var tabs = controls.FindAll(c => GameUi.Kind(c) == ControlKind.Tab);
@@ -440,6 +441,9 @@ namespace GuideCat.Screens
                 }
                 var openTab = tabs.Find(t => GameUi.IsSelectedTab(t));
                 if (openTab != null) settingsPage = GameUi.Label(openTab);
+                legal = controls.FindAll(c => c.gameObject.name == "BtnTOS" || c.gameObject.name == "BtnPP");
+                legal.Sort((p, q) => rects[p.Pointer].center.x.CompareTo(rects[q.Pointer].center.x));
+                controls.RemoveAll(c => legal.Exists(l => l.Pointer == c.Pointer));
             }
             b.BeginStop("controls");
             // "Graphics, list": closed before the next stop, which on the Rules tab is after the page's text.
@@ -562,6 +566,7 @@ namespace GuideCat.Screens
                     if (screenTitle.Length > 0 && screenTitle.Contains(GameUi.Clean(t.text))) continue;
                     if (LabelsAControl(t) || t.GetComponentInParent<EK.UI.MGSListSelector>() != null) continue; // spoken with its control
                     if (t.GetComponent<EK.NavBarSection>() != null) continue; // a section tab, its own node
+                    if (settings && IsBuildNumber(t)) continue; // in the list after the tab's own
                     if (!GameUi.OnScreen(t.gameObject, scrollReachable: false)) continue;
                     var r = GameUi.ScreenRect(t.gameObject);
                     if (!r.HasValue) continue;
@@ -580,9 +585,6 @@ namespace GuideCat.Screens
                     var ordered = new List<TMPro.TMP_Text>();
                     foreach (var row in GameUi.HierarchyRows(GameUi.LayoutOrder(root.transform, texts, t => t.transform), t => trects[t.Pointer], t => t.transform, band))
                         ordered.AddRange(row);
-                    // Settings' build number is on every tab, so on the Rules tab it isn't part of the page.
-                    var build = paged && menu != null && menu.TryCast<MenuSettings>() != null ? ordered.Find(t => t.gameObject.name == "Changelist") : null;
-                    if (build != null) ordered.Remove(build);
                     for (int i = 0; i < ordered.Count; i++)
                     {
                         var text = ordered[i];
@@ -614,23 +616,37 @@ namespace GuideCat.Screens
                         });
                     }
                     if (paged) b.PopContext();
-                    if (build != null)
-                    {
-                        ClosePage();
-                        b.BeginStop("text");
-                        b.AddLabel(ControlId.Referenced(build, "text:" + PathOf(build.transform)), () => GameUi.Clean(build.text));
-                    }
                 }
             }
 
             if (!_bubble) EmitTexts(sameStop: false);
             ClosePage();
+            if (settings)
+            {
+                // The foot of the popup, the same on every tab: the legal buttons where they show, then the
+                // build number.
+                TMPro.TMP_Text build = null;
+                foreach (var t in root.GetComponentsInChildren<TMPro.TMP_Text>())
+                    if (t.isActiveAndEnabled && IsBuildNumber(t) && GameUi.OnScreen(t.gameObject, scrollReachable: false)) { build = t; break; }
+                if (legal.Count > 0 || build != null)
+                {
+                    // Remembered per tab: the build number, last read on Graphics, isn't where General's starts.
+                    b.BeginStop("info:" + settingsPage);
+                    b.PushContext("", Loc.T("role.list"));
+                    foreach (var s in legal) b.AddItem(ControlIdOf(s), Vtable(s, null));
+                    if (build != null)
+                        b.AddLabel(ControlId.Referenced(build, "text:" + PathOf(build.transform)), () => GameUi.Clean(build.text));
+                    b.PopContext();
+                }
+            }
             if (settingsClose != null)
             {
                 b.BeginStop("close");
                 b.AddItem(ControlIdOf(settingsClose), Vtable(settingsClose, null));
             }
         }
+
+        private static bool IsBuildNumber(TMPro.TMP_Text t) => t.gameObject.name == "Changelist"; // Settings, bottom right
 
         // One layout row of controls (a row node when it holds several, or always for a named row).
         private void EmitRow(GraphBuilder b, List<Selectable> row, Dictionary<IntPtr, EK.UI.MGSListSelector> selectors,
